@@ -30,15 +30,26 @@ const searchToggle=document.getElementById('detailSearchToggle');
 const searchPanel=document.getElementById('detailSearchPanel');
 const searchInput=document.getElementById('detailSearchInput');
 const searchResults=document.getElementById('detailSearchResults');
+const mobileProductSearch=window.matchMedia('(max-width:650px)');
 const detailBagDrawer=document.getElementById('detailBagDrawer');
 const detailBagOverlay=document.getElementById('detailBagOverlay');
 const detailBagItems=document.getElementById('detailBagItems');
-function closeProductSearch(){
-  searchPanel.hidden=true;
+function syncProductSearchVisibility(){
+  const isMobile=mobileProductSearch.matches;
+  searchToggle.hidden=isMobile;
+  searchPanel.hidden=!isMobile;
   searchResults.hidden=true;
   searchInput.setAttribute('aria-expanded','false');
   searchToggle.setAttribute('aria-expanded','false');
 }
+function closeProductSearch(){
+  searchPanel.hidden=mobileProductSearch.matches?false:true;
+  searchResults.hidden=true;
+  searchInput.setAttribute('aria-expanded','false');
+  searchToggle.setAttribute('aria-expanded','false');
+}
+syncProductSearchVisibility();
+mobileProductSearch.addEventListener('change',syncProductSearchVisibility);
 function renderProductSearchResults(){
   const query=searchInput.value.trim().toLowerCase();
   searchResults.replaceChildren();
@@ -109,7 +120,7 @@ try{
 function updateDetailCartCount(cart){
   const itemCount=cart.reduce((total,item)=>total+(Number.isInteger(item?.qty)&&item.qty>0?item.qty:0),0);
   document.getElementById('detailCartCount').textContent=itemCount;
-  document.getElementById('detailBagLink').setAttribute('aria-label',`Shopping bag, ${itemCount} items`);
+  document.getElementById('detailBagLink').setAttribute('aria-label',`Shopping cart, ${itemCount} items`);
 }
 
 window.addEventListener('storage',event=>{

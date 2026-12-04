@@ -30,9 +30,8 @@
       <a href="#shop">Shop</a><a href="#categories">Categories</a><a href="#why-us">Our promise</a><a href="#journal">Plant journal</a>
     </nav>
     <div class="header-actions">
-      <button class="icon-button search-toggle" aria-label="Focus search" id="searchToggle">⌕</button>
-      <button class="icon-button account-button" aria-label="Account" onclick="window.location.href='/account.html'">♙</button>
-      <button class="icon-button bag-button" aria-label="Shopping bag" id="cartButton">♧<span class="cart-count" id="cartCount">0</span></button>
+      <button class="icon-button account-button" aria-label="Account" onclick="window.location.href='/account.html'"><svg class="account-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></button>
+      <button class="icon-button bag-button" aria-label="Shopping cart" id="cartButton"><svg class="bag-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 2-1.6L22 8H6"/><circle cx="10" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/></svg><span class="cart-count" id="cartCount">0</span></button>
     </div>
   </header>
 
@@ -140,7 +139,7 @@
   </dialog>
   <div class="cart-drawer" id="cartDrawer" aria-hidden="true"><div class="drawer-head"><b>Your bag <span id="drawerCount">(0)</span></b><button id="closeCart" aria-label="Close bag">×</button></div><div class="drawer-content" id="cartItems"><p>Your bag is waiting for something green.</p></div><div class="drawer-foot"><section class="coupon-entry"><label for="couponCodeInput">Have a coupon?</label><div class="coupon-controls"><input id="couponCodeInput" type="text" maxlength="30" placeholder="Enter code"><button type="button" id="applyCoupon">Apply</button><button type="button" id="removeCoupon" hidden>Remove</button></div><small id="couponMessage" role="status" aria-live="polite"></small></section><div class="coupon-discount-row" id="couponDiscountRow" hidden><span>Coupon <b id="appliedCouponCode"></b></span><b id="couponDiscountAmount">−₹0</b></div><div><span>Subtotal</span><b id="cartSubtotal">₹0</b></div><div class="cart-total-row"><span>Total</span><b id="cartTotal">₹0</b></div><button class="button button-dark" id="checkoutButton">Continue to checkout ↗</button><small>Shipping and taxes calculated at checkout.</small></div></div>
   <div class="overlay" id="overlay"></div>
-  <div class="mobile-menu" id="mobileMenu"><button class="close-menu" id="closeMenu">×</button><a href="#shop">Shop</a><a href="#categories">Categories</a><a href="#why-us">Our promise</a><a href="#journal">Plant journal</a></div>
+  <div class="mobile-menu" id="mobileMenu"><button class="close-menu" id="closeMenu">×</button><a href="#shop">Shop</a><a href="#categories">Categories</a><a href="#why-us">Our promise</a><a href="#journal">Plant journal</a><a href="/account.html">Account</a></div>
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <script src="store-settings.js"></script>
   <script src="script.js"></script>

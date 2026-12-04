@@ -179,7 +179,6 @@ function closePanels(){drawer.classList.remove('open');drawer.setAttribute('aria
 document.getElementById('cartButton').addEventListener('click',openCart);document.getElementById('closeCart').addEventListener('click',closePanels);overlay.addEventListener('click',closePanels);
 document.getElementById('menuToggle').addEventListener('click',()=>{menu.classList.add('open');overlay.classList.add('open')});document.getElementById('closeMenu').addEventListener('click',closePanels);
 menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',closePanels));
-document.getElementById('searchToggle').addEventListener('click',()=>{searchInput.focus();window.scrollTo({top:0,behavior:'smooth'})});
 document.getElementById('newsletterForm').addEventListener('submit',e=>{e.preventDefault();document.getElementById('newsletterMessage').textContent='You’re on the list — keep an eye on your inbox!';e.target.reset()});
 async function loadStorefrontProducts(){
  try{
