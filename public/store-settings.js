@@ -1,4 +1,4 @@
-const defaultStoreSettings={name:'Verdant',logo:'/images/verdant-mark.svg',favicon:'/images/verdant-mark.svg',heroImages:['/images/hero-garden.svg'],supportEmail:'hello@verdant.example',supportPhone:''};
+const defaultStoreSettings={name:'Verdant',logo:'/images/verdant-mark.svg',favicon:'/images/verdant-mark.svg',heroImages:['/images/hero-garden.svg'],heroSlideInterval:5,supportEmail:'hello@verdant.example',supportPhone:''};
 let heroSlideTimer=null;
 
 function renderHeroSlideshow(images){
@@ -25,10 +25,14 @@ function renderHeroSlideshow(images){
   heroSlideTimer=window.setInterval(()=>{
     const current=slides.children[activeIndex];
     current.classList.remove('is-active');
+    current.classList.add('is-leaving');
+    current.addEventListener('animationend',()=>current.classList.remove('is-leaving'),{once:true});
+    window.setTimeout(()=>current.classList.remove('is-leaving'),1300);
     activeIndex=(activeIndex+1)%slides.children.length;
+    slides.children[activeIndex].classList.remove('is-leaving');
     slides.children[activeIndex].classList.add('is-active');
     if(counter)counter.textContent=`${String(activeIndex+1).padStart(2,'0')} / ${String(slides.children.length).padStart(2,'0')}`;
-  },5000);
+  },Math.min(120,Math.max(2,Number(window.verdantStoreSettings?.heroSlideInterval)||5))*1000);
 }
 
 function applyStoreSettings(settings){
@@ -70,3 +74,12 @@ window.verdantStoreSettingsReady=fetch('/api/store-settings')
     applyStoreSettings(normalized);
     return normalized;
   });
+
+window.addEventListener('storage',event=>{
+  if(event.key!=='verdantStoreSettingsUpdated'||!event.newValue)return;
+  try{
+    const settings={...defaultStoreSettings,...JSON.parse(event.newValue)};
+    window.verdantStoreSettings=settings;
+    applyStoreSettings(settings);
+  }catch(_error){}
+});
