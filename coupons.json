@@ -1,0 +1,12 @@
+[
+	{
+		"id": "green10",
+		"code": "GREEN10",
+		"type": "percent",
+		"value": 10,
+		"minimumPurchase": 0,
+		"expiresAt": "",
+		"active": true,
+		"createdAt": "2026-12-04T00:00:00.000Z"
+	}
+]

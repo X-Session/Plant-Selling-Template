@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#064d3d">
+  <title>Product | Verdant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="product.css">
+</head>
+<body class="product-page-body">
+  <header class="site-header detail-site-header">
+    <button class="icon-button menu-toggle" id="detailMenuToggle" aria-label="Open menu" aria-expanded="false" aria-controls="detailMobileMenu"><span></span><span></span><span></span></button>
+    <a class="brand" href="/" aria-label="Verdant home"><span class="brand-mark">✿</span><span>verdant<span class="brand-dot">.</span></span></a>
+    <nav class="desktop-nav" aria-label="Main navigation">
+      <a href="/#shop">Shop</a><a href="/#categories">Categories</a><a href="/#why-us">Our promise</a><a href="/#journal">Plant journal</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-button search-toggle" type="button" id="detailSearchToggle" aria-label="Search products" aria-expanded="false" aria-controls="detailSearchPanel">⌕</button>
+      <a class="icon-button account-button" href="/admin.html" aria-label="Account">♙</a>
+      <a class="icon-button bag-button" id="detailBagLink" href="/?openCart=1" aria-label="Shopping bag, 0 items">♧<span class="cart-count" id="detailCartCount">0</span></a>
+    </div>
+  </header>
+  <section class="detail-search-panel" id="detailSearchPanel" aria-label="Search products" hidden>
+    <label class="detail-search-box"><span aria-hidden="true">⌕</span><input id="detailSearchInput" type="search" role="combobox" aria-autocomplete="list" aria-controls="detailSearchResults" aria-expanded="false" placeholder="Search plants, pots, soil and more..."></label>
+    <div class="detail-search-results" id="detailSearchResults" role="listbox" aria-label="Matching products" hidden></div>
+  </section>
+  <nav class="mobile-menu" id="detailMobileMenu" aria-label="Mobile navigation" aria-hidden="true" inert>
+    <button class="close-menu" id="detailMenuClose" aria-label="Close menu">×</button>
+    <a href="/#shop">Shop</a><a href="/#categories">Categories</a><a href="/#why-us">Our promise</a><a href="/#journal">Plant journal</a>
+  </nav>
+
+  <main class="detail-main">
+    <nav class="detail-breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/#shop">Shop</a><span>/</span><span id="productBreadcrumb">Product</span></nav>
+    <p class="product-state" id="productLoading" role="status">Loading product…</p>
+    <section class="product-state" id="productError" hidden><h1>We couldn’t find that product.</h1><a class="button button-dark" href="/#shop">Back to the collection</a></section>
+
+    <div id="productContent" hidden>
+      <section class="detail-layout" aria-labelledby="productName">
+        <div class="detail-image-wrap"><img id="productImage" alt=""></div>
+        <div class="detail-copy">
+          <p class="detail-category" id="productCategory"></p>
+          <h1 id="productName"></h1>
+          <p class="detail-rating"><span aria-hidden="true">★★★★★</span><b id="productRating"></b><a href="#reviews" id="productReviewLink"></a></p>
+          <div class="detail-price"><b id="productPrice"></b><del id="productOriginalPrice" hidden></del></div>
+          <p class="detail-description" id="productDescription"></p>
+          <button class="button button-dark detail-add" id="addToBag">Add to bag</button>
+          <p class="detail-shipping">Packed with care and ready for its new home.</p>
+        </div>
+      </section>
+
+      <section class="detail-reviews" id="reviews" aria-labelledby="reviewsTitle">
+        <div class="detail-section-heading"><p class="detail-kicker">KIND WORDS</p><h2 id="reviewsTitle">Customer reviews</h2></div>
+        <div class="review-summary"><span class="review-stars" aria-hidden="true">★★★★★</span><b id="reviewAverage"></b><span id="reviewCount"></span></div>
+        <p class="review-note" id="reviewNote"></p>
+      </section>
+
+      <section class="related-section" aria-labelledby="relatedTitle">
+        <div class="detail-section-heading"><p class="detail-kicker">KEEP EXPLORING</p><h2 id="relatedTitle">You might also like</h2></div>
+        <div class="related-grid" id="relatedProducts"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="detail-footer"><a class="brand" href="/">verdant<span class="brand-dot">.</span></a><a href="/#shop">Continue shopping ↗</a></footer>
+  <div class="toast" id="detailToast" role="status" aria-live="polite"></div>
+  <script src="product.js" defer></script>
+</body>
+</html>

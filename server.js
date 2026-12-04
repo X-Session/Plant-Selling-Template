@@ -1,0 +1,338 @@
+const express = require("express");
+const path = require("path");
+const fs = require("fs");
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+const DATA_FILE = path.join(__dirname, "public", "products.json");
+const ORDERS_FILE = path.join(__dirname, "public", "orders.json");
+const COUPONS_FILE = path.join(__dirname, "coupons.json");
+
+app.use(express.json({ limit: "5mb" }));
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static(path.join(__dirname, "public")));
+
+function readProducts() {
+  return JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
+}
+
+function readOrders() {
+  if (!fs.existsSync(ORDERS_FILE)) fs.writeFileSync(ORDERS_FILE, "[]");
+  return JSON.parse(fs.readFileSync(ORDERS_FILE, "utf8"));
+}
+
+function writeProducts(products) {
+  fs.writeFileSync(DATA_FILE, JSON.stringify(products, null, 2));
+}
+
+function writeOrders(orders) {
+  fs.writeFileSync(ORDERS_FILE, JSON.stringify(orders, null, 2));
+}
+
+function readCoupons() {
+  if (!fs.existsSync(COUPONS_FILE)) fs.writeFileSync(COUPONS_FILE, "[]");
+  return JSON.parse(fs.readFileSync(COUPONS_FILE, "utf8"));
+}
+
+function writeCoupons(coupons) {
+  fs.writeFileSync(COUPONS_FILE, JSON.stringify(coupons, null, 2));
+}
+
+function makeId(name) {
+  const slug = String(name).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return `${slug || "product"}-${Date.now().toString(36)}`;
+}
+
+function calculateCoupon(code, subtotal) {
+  const coupon = readCoupons().find(item => item.code === code);
+  if (!coupon || !coupon.active) return { error: "This coupon code is invalid or inactive." };
+  if (coupon.expiresAt && new Date(`${coupon.expiresAt}T23:59:59.999`) < new Date()) {
+    return { error: "This coupon has expired." };
+  }
+  if (subtotal < coupon.minimumPurchase) {
+    return { error: `This coupon requires a minimum purchase of ₹${coupon.minimumPurchase}.` };
+  }
+  const rawDiscount = coupon.type === "percent" ? subtotal * coupon.value / 100 : coupon.value;
+  const discount = Math.round(Math.min(subtotal, rawDiscount) * 100) / 100;
+  return {
+    coupon: {
+      code: coupon.code,
+      type: coupon.type,
+      value: coupon.value,
+      minimumPurchase: coupon.minimumPurchase
+    },
+    discount,
+    total: Math.max(0, Math.round((subtotal - discount) * 100) / 100)
+  };
+}
+
+// Health check
+app.get("/api/health", (_req, res) => {
+  res.json({ status: "ok", app: "Verdant Storefront API" });
+});
+
+// Product catalogue with optional category and search filters
+app.get("/api/products", (req, res) => {
+  let products = readProducts();
+  const category = (req.query.category || "").toLowerCase();
+  const search = (req.query.search || "").toLowerCase();
+
+  if (category && category !== "all") {
+    products = products.filter(p => p.category.toLowerCase() === category);
+  }
+  if (search) {
+    products = products.filter(p =>
+      `${p.name} ${p.description} ${p.category}`.toLowerCase().includes(search)
+    );
+  }
+  res.json({ count: products.length, products });
+});
+
+// Newsletter demo endpoint. Connect an email provider/database for production.
+app.post("/api/newsletter", (req, res) => {
+  const email = String(req.body.email || "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: "Please provide a valid email address." });
+  }
+  res.status(201).json({
+    message: "Thanks for subscribing!",
+    email,
+    note: "Demo endpoint: connect your email service or database to persist subscribers."
+  });
+});
+
+app.get("/api/admin/coupons", (_req, res) => {
+  res.json(readCoupons());
+});
+
+app.post("/api/admin/coupons", (req, res) => {
+  const code = String(req.body.code || "").trim().toUpperCase();
+  const type = String(req.body.type || "");
+  const value = Number(req.body.value);
+  const minimumPurchase = Number(req.body.minimumPurchase || 0);
+  const expiresAt = String(req.body.expiresAt || "").trim();
+  if (!/^[A-Z0-9_-]{3,30}$/.test(code)) {
+    return res.status(400).json({ error: "Coupon codes must be 3–30 letters, numbers, hyphens, or underscores." });
+  }
+  if (!['percent', 'fixed'].includes(type) || !Number.isFinite(value) || value <= 0 || (type === 'percent' && value > 100)) {
+    return res.status(400).json({ error: "Enter a valid discount amount." });
+  }
+  if (!Number.isFinite(minimumPurchase) || minimumPurchase < 0) {
+    return res.status(400).json({ error: "Minimum purchase must be zero or more." });
+  }
+  if (expiresAt && (!/^\d{4}-\d{2}-\d{2}$/.test(expiresAt) || Number.isNaN(Date.parse(`${expiresAt}T00:00:00`)))) {
+    return res.status(400).json({ error: "Enter a valid expiry date." });
+  }
+  const coupons = readCoupons();
+  if (coupons.some(coupon => coupon.code === code)) {
+    return res.status(409).json({ error: "A coupon with this code already exists." });
+  }
+  const coupon = {
+    id: makeId(code),
+    code,
+    type,
+    value,
+    minimumPurchase,
+    expiresAt,
+    active: req.body.active !== false,
+    createdAt: new Date().toISOString()
+  };
+  coupons.push(coupon);
+  writeCoupons(coupons);
+  res.status(201).json(coupon);
+});
+
+app.patch("/api/admin/coupons/:id", (req, res) => {
+  const coupons = readCoupons();
+  const coupon = coupons.find(item => item.id === req.params.id);
+  if (!coupon) return res.status(404).json({ error: "Coupon not found." });
+  if (typeof req.body.active !== "boolean") return res.status(400).json({ error: "Active status must be true or false." });
+  coupon.active = req.body.active;
+  writeCoupons(coupons);
+  res.json(coupon);
+});
+
+app.delete("/api/admin/coupons/:id", (req, res) => {
+  const coupons = readCoupons();
+  const next = coupons.filter(item => item.id !== req.params.id);
+  if (next.length === coupons.length) return res.status(404).json({ error: "Coupon not found." });
+  writeCoupons(next);
+  res.status(204).end();
+});
+
+app.post("/api/coupons/validate", (req, res) => {
+  const code = String(req.body.code || "").trim().toUpperCase();
+  const subtotal = Number(req.body.subtotal);
+  if (!code || !Number.isFinite(subtotal) || subtotal < 0) {
+    return res.status(400).json({ error: "Enter a coupon code and valid cart subtotal." });
+  }
+  const result = calculateCoupon(code, subtotal);
+  if (result.error) return res.status(400).json({ error: result.error });
+  res.json(result);
+});
+
+// Demo order endpoint. No payment is collected and orders are not persisted.
+app.post("/api/orders", (req, res) => {
+  const items = req.body.items;
+  if (!Array.isArray(items) || items.length === 0) {
+    return res.status(400).json({ error: "Your cart is empty." });
+  }
+  const catalogue = readProducts();
+  let total = 0;
+  const orderItems = [];
+  for (const item of items) {
+    const product = catalogue.find(p => p.id === item.id) || catalogue.find(p => p.name.toLowerCase() === String(item.name || "").trim().toLowerCase());
+    const quantity = Number(item.quantity);
+    if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+      return res.status(400).json({ error: "Invalid product or quantity in cart." });
+    }
+    total += product.price * quantity;
+    orderItems.push({ id: product.id, name: product.name, price: product.price, quantity });
+  }
+  const subtotal = total;
+  const couponCode = String(req.body.coupon || "").trim().toUpperCase();
+  let discount = 0;
+  if (couponCode) {
+    const result = calculateCoupon(couponCode, subtotal);
+    if (result.error) return res.status(400).json({ error: result.error });
+    discount = result.discount;
+    total = result.total;
+  }
+  const orderId = Date.now();
+  const newOrder = {
+    id: orderId,
+    items: orderItems,
+    subtotal,
+    discount,
+    coupon: couponCode || null,
+    total,
+    currency: "INR",
+    status: "demo-not-paid",
+    createdAt: new Date().toISOString()
+  };
+  const orders = readOrders();
+  orders.push(newOrder);
+  writeOrders(orders);
+  res.status(201).json({
+    message: "Order placed successfully! (Demo - no payment processed)",
+    order: newOrder
+  });
+});
+
+// Admin product management
+app.post("/api/products", (req, res) => {
+  const products = readProducts();
+  const name = String(req.body.name || "").trim();
+  const category = String(req.body.category || "").trim();
+  const price = Number(req.body.price);
+  const originalPrice = Number(req.body.originalPrice || price);
+  const discount = Number(req.body.discount || 0);
+  if (!name || !category || !Number.isFinite(price) || price < 0) {
+    return res.status(400).json({ error: "Name, category and a valid price are required." });
+  }
+  const product = {
+    id: makeId(name), name, category, price,
+    originalPrice: originalPrice > 0 ? originalPrice : price,
+    discount: Math.max(0, Math.min(100, discount)),
+    rating: Number(req.body.rating || 5),
+    reviews: Number(req.body.reviews || 0),
+    description: String(req.body.description || "Freshly added to the Verdant collection."),
+    image: String(req.body.image || "")
+  };
+  products.push(product);
+  writeProducts(products);
+  res.status(201).json(product);
+});
+
+app.put("/api/products/:id", (req, res) => {
+  const products = readProducts();
+  const index = products.findIndex(p => p.id === req.params.id);
+  if (index === -1) return res.status(404).json({ error: "Product not found." });
+  const current = products[index];
+  const price = req.body.price === undefined ? current.price : Number(req.body.price);
+  if (!Number.isFinite(price) || price < 0) return res.status(400).json({ error: "Invalid price." });
+  products[index] = {
+    ...current,
+    name: String(req.body.name ?? current.name).trim(),
+    category: String(req.body.category ?? current.category).trim(),
+    price,
+    originalPrice: Number(req.body.originalPrice ?? current.originalPrice),
+    discount: Number(req.body.discount ?? current.discount ?? 0),
+    rating: Number(req.body.rating ?? current.rating),
+    reviews: Number(req.body.reviews ?? current.reviews),
+    description: String(req.body.description ?? current.description),
+    image: String(req.body.image ?? current.image)
+  };
+  writeProducts(products);
+  res.json(products[index]);
+});
+
+app.delete("/api/products/:id", (req, res) => {
+  const products = readProducts();
+  const next = products.filter(p => p.id !== req.params.id);
+  if (next.length === products.length) return res.status(404).json({ error: "Product not found." });
+  writeProducts(next);
+  res.status(204).end();
+});
+
+app.get("/api/orders", (_req, res) => {
+  res.json(readOrders());
+});
+
+app.patch("/api/orders/:id/status", (req, res) => {
+  const allowed = ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"];
+  const status = String(req.body.status || "");
+  if (!allowed.includes(status)) return res.status(400).json({ error: "Invalid order status." });
+  const orders = readOrders();
+  const order = orders.find(item => item.id === req.params.id);
+  if (!order) return res.status(404).json({ error: "Order not found." });
+  order.status = status;
+  order.updatedAt = new Date().toISOString();
+  writeOrders(orders);
+  res.json(order);
+});
+
+// Create and persist storefront checkout orders for the admin dashboard to track.
+app.post("/api/admin/orders", (req, res) => {
+  const items = req.body.items;
+  if (!Array.isArray(items) || items.length === 0) {
+    return res.status(400).json({ error: "Your cart is empty." });
+  }
+  const catalogue = readProducts();
+  let total = 0;
+  const orderItems = [];
+  for (const item of items) {
+    const product = catalogue.find(p => p.id === item.id) || catalogue.find(p => p.name.toLowerCase() === String(item.name || "").trim().toLowerCase());
+    const quantity = Number(item.quantity);
+    if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+      return res.status(400).json({ error: "Invalid product or quantity in cart." });
+    }
+    total += product.price * quantity;
+    orderItems.push({ id: product.id, name: product.name, price: product.price, quantity });
+  }
+  const orderId = `VD-${Date.now().toString().slice(-8)}`;
+  const newOrder = {
+    id: orderId,
+    items: orderItems,
+    total,
+    currency: "INR",
+    status: "Pending",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+  const orders = readOrders();
+  orders.unshift(newOrder);
+  writeOrders(orders);
+  res.status(201).json({
+    message: "Order placed successfully.",
+    order: newOrder
+  });
+});
+
+app.get("*", (_req, res) => {
+  res.sendFile(path.join(__dirname, "public", "index.html"));
+});
+
+app.listen(PORT, () => {
+  console.log(`Verdant is running at http://localhost:${PORT}`);
+});
