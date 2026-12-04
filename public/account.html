@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#064d3d">
+  <link rel="icon" data-store-favicon href="/images/verdant-mark.svg">
+  <title>Account | Verdant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="store-settings.css">
+  <link rel="stylesheet" href="account.css">
+</head>
+<body class="account-page-body">
+  <header class="site-header account-header">
+    <a class="brand" href="/" aria-label="Verdant home"><span class="brand-mark"><img data-store-logo src="/images/verdant-mark.svg" alt=""></span><span data-store-name>Verdant</span><span class="brand-dot">.</span></a>
+    <div class="header-actions"><a class="account-store-link" href="/">Continue shopping</a><a class="icon-button account-button" href="/account.html" aria-label="Account" aria-current="page">♙</a></div>
+  </header>
+  <main class="account-main">
+    <section class="account-intro"><p class="eyebrow">YOUR VERDANT</p><h1>Your account</h1><p>Saved details and completed orders from this device.</p></section>
+    <div class="account-content">
+      <section class="account-section" aria-labelledby="accountDetailsTitle">
+        <div class="account-section-heading"><div><p class="account-kicker">PROFILE</p><h2 id="accountDetailsTitle">Your details</h2></div><button class="account-text-button" id="forgetCustomer" type="button" hidden>Forget saved details</button></div>
+        <div id="accountDetails" class="account-details"></div>
+        <p id="accountDetailsEmpty" class="account-empty" hidden>No details are saved on this device. Choose "Remember my details on this device" at checkout to keep them here.</p>
+      </section>
+      <section class="account-section" aria-labelledby="accountOrdersTitle">
+        <div class="account-section-heading"><div><p class="account-kicker">PURCHASES</p><h2 id="accountOrdersTitle">Order history</h2></div><span class="account-order-count" id="orderCount">0 orders</span></div>
+        <div id="accountOrders" class="account-orders"></div>
+        <p id="accountOrdersEmpty" class="account-empty" hidden>No completed orders are saved on this device yet.</p>
+      </section>
+    </div>
+    <p class="account-device-note">Your account details and order history are stored only in this browser.</p>
+  </main>
+  <script src="store-settings.js"></script>
+  <script src="account.js"></script>
+</body>
+</html>

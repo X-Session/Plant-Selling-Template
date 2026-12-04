@@ -60,6 +60,8 @@ function applyStoreSettings(settings){
   if(document.body.classList.contains('product-page-body')){
     const productName=document.getElementById('productName')?.textContent;
     document.title=productName?`${productName} | ${settings.name}`:`Product | ${settings.name}`;
+  }else if(document.body.classList.contains('account-page-body')){
+    document.title=`Account | ${settings.name}`;
   }else if(!document.body.classList.contains('admin-page')){
     document.title=`${settings.name} — Grow a happier home`;
   }

@@ -5,6 +5,7 @@ const checkoutContext=window.verdantCheckout;
 const rememberCustomer=document.getElementById('rememberCustomer');
 const forgetCustomer=document.getElementById('forgetCustomer');
 const SAVED_CUSTOMER_KEY='verdant-saved-checkout-details';
+const ORDER_HISTORY_KEY='verdant-order-history';
 const customerFieldNames=['name','email','phone','addressLine1','addressLine2','city','state','postalCode'];
 
 function loadSavedCustomer(){
@@ -33,6 +34,23 @@ function saveCustomerLocally(customer){
   }else{
     localStorage.removeItem(SAVED_CUSTOMER_KEY);
     forgetCustomer.hidden=true;
+  }
+}
+
+function saveOrderLocally(order){
+  const summary={
+    id:order.id,
+    items:(order.items||[]).map(item=>({name:item.name,price:item.price,quantity:item.quantity})),
+    total:order.total,
+    status:order.status,
+    createdAt:order.createdAt
+  };
+  try{
+    const saved=JSON.parse(localStorage.getItem(ORDER_HISTORY_KEY)||'[]');
+    const history=Array.isArray(saved)?saved.filter(item=>item.id!==summary.id):[];
+    localStorage.setItem(ORDER_HISTORY_KEY,JSON.stringify([summary,...history].slice(0,30)));
+  }catch(_error){
+    checkoutContext.notify('Your order is confirmed, but its history could not be saved on this device.');
   }
 }
 
@@ -126,6 +144,7 @@ checkoutForm.addEventListener('submit',async event=>{
           });
           const verification=await verificationResponse.json();
           if(!verificationResponse.ok)throw new Error(verification.error||'Payment verification failed.');
+          saveOrderLocally(verification.order);
           checkoutContext.clearCart();
           if(checkoutDialog.open)checkoutDialog.close();
           checkoutForm.reset();
