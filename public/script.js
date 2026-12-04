@@ -89,6 +89,25 @@ function setCategory(cat){
  renderProducts();
 }
 document.querySelectorAll('.category-card').forEach(b=>b.addEventListener('click',()=>{setCategory(b.dataset.category);document.getElementById('shop').scrollIntoView({behavior:'smooth'})}));
+const categorySlider=document.querySelector('.category-grid-tiles');
+const categoryScrollButton=document.querySelector('.category-scroll-button');
+if(categorySlider&&categoryScrollButton){
+ const updateCategoryScrollButton=()=>{
+  const hasOverflow=categorySlider.scrollWidth>categorySlider.clientWidth+2;
+  const atEnd=categorySlider.scrollLeft+categorySlider.clientWidth>=categorySlider.scrollWidth-2;
+  categoryScrollButton.hidden=!hasOverflow;
+  categoryScrollButton.textContent=atEnd?'‹':'›';
+  categoryScrollButton.setAttribute('aria-label',`Scroll categories ${atEnd?'left':'right'}`);
+ };
+ categoryScrollButton.addEventListener('click',()=>{
+  const atEnd=categorySlider.scrollLeft+categorySlider.clientWidth>=categorySlider.scrollWidth-2;
+  categorySlider.scrollBy({left:atEnd?-categorySlider.clientWidth*.8:categorySlider.clientWidth*.8,behavior:'smooth'});
+ });
+ categorySlider.addEventListener('scroll',updateCategoryScrollButton,{passive:true});
+ window.addEventListener('resize',updateCategoryScrollButton);
+ if('ResizeObserver'in window)new ResizeObserver(updateCategoryScrollButton).observe(categorySlider);
+ updateCategoryScrollButton();
+}
 document.querySelectorAll('.filter-chip').forEach(b=>b.addEventListener('click',()=>setCategory(b.dataset.filter)));
 searchInput.addEventListener('input',()=>{renderProducts();renderSearchResults()});
 searchInput.addEventListener('focus',()=>{if(searchInput.value.trim())renderSearchResults()});

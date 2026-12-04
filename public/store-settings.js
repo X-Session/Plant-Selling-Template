@@ -1,4 +1,4 @@
-const defaultStoreSettings={name:'Verdant',logo:'/images/verdant-mark.svg',favicon:'/images/verdant-mark.svg',heroImages:['/images/hero-garden.svg'],heroSlideInterval:5,showHeroSection:true,showPromiseStrip:true,supportEmail:'hello@verdant.example',supportPhone:''};
+const defaultStoreSettings={name:'Verdant',logo:'/images/verdant-mark.svg',favicon:'/images/verdant-mark.svg',heroImages:['/images/hero-garden.svg'],heroSlideInterval:5,showHeroSection:true,showPromiseStrip:true,showCategoriesSection:true,categoriesDesign:'original',showHomeLoadingScreen:true,supportEmail:'hello@verdant.example',supportPhone:''};
 let heroSlideTimer=null;
 
 function renderHeroSlideshow(images){
@@ -35,11 +35,31 @@ function renderHeroSlideshow(images){
   },Math.min(120,Math.max(2,Number(window.verdantStoreSettings?.heroSlideInterval)||5))*1000);
 }
 
+function configureHomeLoadingScreen(isEnabled){
+  const loadingScreen=document.getElementById('storeLoadingScreen');
+  if(!loadingScreen)return;
+  if(!isEnabled){loadingScreen.remove();return;}
+  if(loadingScreen.dataset.dismissScheduled)return;
+  loadingScreen.dataset.dismissScheduled='true';
+  const pageLoadReady=new Promise(resolve=>{
+    if(document.readyState!=='loading')resolve();
+    else document.addEventListener('DOMContentLoaded',resolve,{once:true});
+  });
+  pageLoadReady.then(()=>window.setTimeout(()=>loadingScreen.classList.add('is-hidden'),250));
+}
+
 function applyStoreSettings(settings){
+  configureHomeLoadingScreen(settings.showHomeLoadingScreen!==false);
   const heroSection=document.querySelector('.hero');
   if(heroSection){const isVisible=settings.showHeroSection!==false;heroSection.hidden=!isVisible;heroSection.style.display=isVisible?'':'none';}
   const promiseStrip=document.querySelector('.promise-strip');
   if(promiseStrip){const isVisible=settings.showPromiseStrip!==false;promiseStrip.hidden=!isVisible;promiseStrip.style.display=isVisible?'':'none';}
+  const categoriesDesign=settings.categoriesDesign==='tiles'?'tiles':'original';
+  document.querySelectorAll('.categories-section[data-category-layout]').forEach(section=>{
+    const isVisible=settings.showCategoriesSection!==false&&section.dataset.categoryLayout===categoriesDesign;
+    section.hidden=!isVisible;
+    section.style.display=isVisible?'':'none';
+  });
   document.querySelectorAll('[data-store-name]').forEach(element=>{element.textContent=settings.name;});
   document.querySelectorAll('img[data-store-logo]').forEach(image=>{
     image.src=settings.logo||defaultStoreSettings.logo;
@@ -80,6 +100,9 @@ window.verdantStoreSettingsReady=fetch('/api/store-settings')
     applyStoreSettings(normalized);
     return normalized;
   });
+
+const storeLoadingScreen=document.getElementById('storeLoadingScreen');
+if(storeLoadingScreen)window.setTimeout(()=>storeLoadingScreen.classList.add('is-hidden'),10000);
 
 window.addEventListener('storage',event=>{
   if(event.key!=='verdantStoreSettingsUpdated'||!event.newValue)return;

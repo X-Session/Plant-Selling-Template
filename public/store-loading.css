@@ -1,0 +1,6 @@
+.store-loading-screen{position:fixed;inset:0;z-index:10000;display:grid;place-content:center;justify-items:center;gap:16px;background:#fffdfa;transition:opacity .22s ease,visibility .22s ease}
+.store-loading-screen.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+.store-loading-icon{width:64px;height:64px;object-fit:contain}
+.store-loading-spinner{width:26px;height:26px;border:2px solid #dfe7df;border-top-color:#064d3d;border-radius:50%;animation:storeLoadingSpin .8s linear infinite}
+@keyframes storeLoadingSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.store-loading-screen{transition:none}.store-loading-spinner{animation-duration:2s}}

@@ -6,6 +6,9 @@
   "heroSlideInterval": 12,
   "showHeroSection": false,
   "showPromiseStrip": false,
+  "showCategoriesSection": true,
+  "categoriesDesign": "tiles",
+  "showHomeLoadingScreen": true,
   "supportEmail": "hello@verdant.example",
   "supportPhone": ""
 }
