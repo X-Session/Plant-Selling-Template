@@ -1,4 +1,35 @@
-const defaultStoreSettings={name:'Verdant',logo:'/images/verdant-mark.svg',supportEmail:'hello@verdant.example',supportPhone:''};
+const defaultStoreSettings={name:'Verdant',logo:'/images/verdant-mark.svg',favicon:'/images/verdant-mark.svg',heroImages:['/images/hero-garden.svg'],supportEmail:'hello@verdant.example',supportPhone:''};
+let heroSlideTimer=null;
+
+function renderHeroSlideshow(images){
+  const hero=document.getElementById('heroSlideshow');
+  const slides=document.getElementById('heroSlides');
+  if(!hero||!slides)return;
+  if(heroSlideTimer)window.clearInterval(heroSlideTimer);
+  const sources=(Array.isArray(images)?images:[]).filter(Boolean).slice(0,5);
+  const slidesToShow=sources.length?sources:['/images/hero-garden.svg'];
+  slides.replaceChildren();
+  slidesToShow.forEach((source,index)=>{
+    const image=document.createElement('img');
+    image.className=`hero-slide${index===0?' is-active':''}`;
+    image.src=source;
+    image.alt='';
+    image.onerror=()=>{image.src='/images/hero-garden.svg';};
+    slides.append(image);
+  });
+  hero.setAttribute('aria-label',`${window.verdantStoreSettings?.name||'Store'} featured images`);
+  const counter=hero.querySelector('.hero-image-tag span');
+  if(counter)counter.textContent=`01 / ${String(slidesToShow.length).padStart(2,'0')}`;
+  if(slidesToShow.length<2)return;
+  let activeIndex=0;
+  heroSlideTimer=window.setInterval(()=>{
+    const current=slides.children[activeIndex];
+    current.classList.remove('is-active');
+    activeIndex=(activeIndex+1)%slides.children.length;
+    slides.children[activeIndex].classList.add('is-active');
+    if(counter)counter.textContent=`${String(activeIndex+1).padStart(2,'0')} / ${String(slides.children.length).padStart(2,'0')}`;
+  },5000);
+}
 
 function applyStoreSettings(settings){
   document.querySelectorAll('[data-store-name]').forEach(element=>{element.textContent=settings.name;});
@@ -7,6 +38,7 @@ function applyStoreSettings(settings){
     image.alt=`${settings.name} logo`;
     image.onerror=()=>{image.src=defaultStoreSettings.logo;};
   });
+  document.querySelectorAll('link[data-store-favicon]').forEach(link=>{link.href=settings.favicon||defaultStoreSettings.favicon||defaultStoreSettings.logo;});
   document.querySelectorAll('[data-store-support-email]').forEach(link=>{
     link.textContent=settings.supportEmail||'';
     link.href=settings.supportEmail?`mailto:${settings.supportEmail}`:'#';
@@ -20,6 +52,7 @@ function applyStoreSettings(settings){
   document.querySelectorAll('[data-store-support-message]').forEach(element=>{
     element.hidden=!(settings.supportEmail||settings.supportPhone);
   });
+  renderHeroSlideshow(settings.heroImages);
   if(document.body.classList.contains('product-page-body')){
     const productName=document.getElementById('productName')?.textContent;
     document.title=productName?`${productName} | ${settings.name}`:`Product | ${settings.name}`;

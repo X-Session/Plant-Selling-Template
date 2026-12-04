@@ -17,6 +17,8 @@ const STORE_SETTINGS_FILE = path.join(__dirname, "store-settings.json");
 const DEFAULT_STORE_SETTINGS = {
   name: "Verdant",
   logo: "/images/verdant-mark.svg",
+  favicon: "/images/verdant-mark.svg",
+  heroImages: ["/images/hero-garden.svg"],
   supportEmail: "hello@verdant.example",
   supportPhone: ""
 };
@@ -81,7 +83,7 @@ function writeStoreSettings(settings) {
 }
 
 function isValidStoreLogo(logo) {
-  if (/^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(logo)) return logo.length <= 4_194_304;
+  if (/^data:image\/(png|jpeg|webp|svg\+xml|x-icon|vnd\.microsoft\.icon);base64,[A-Za-z0-9+/=]+$/.test(logo)) return logo.length <= 4_194_304;
   if (logo.startsWith("/images/") && !logo.includes("..")) return true;
   try {
     return new URL(logo).protocol === "https:";
@@ -184,6 +186,8 @@ app.put("/api/admin/store-settings", (req, res) => {
   const current = readStoreSettings();
   const name = String(req.body.name ?? current.name).trim();
   const logo = String(req.body.logo ?? current.logo).trim();
+  const favicon = String(req.body.favicon ?? current.favicon).trim();
+  const heroImages = req.body.heroImages === undefined ? current.heroImages : req.body.heroImages;
   const supportEmail = String(req.body.supportEmail ?? current.supportEmail).trim().toLowerCase();
   const supportPhone = String(req.body.supportPhone ?? current.supportPhone).trim();
   if (name.length < 2 || name.length > 80) {
@@ -192,13 +196,22 @@ app.put("/api/admin/store-settings", (req, res) => {
   if (!isValidStoreLogo(logo)) {
     return res.status(400).json({ error: "Choose a valid logo image or an HTTPS image URL." });
   }
+  if (!isValidStoreLogo(favicon)) {
+    return res.status(400).json({ error: "Choose a valid favicon or an HTTPS image URL." });
+  }
+  if (!Array.isArray(heroImages) || heroImages.length > 5 || heroImages.some(image => typeof image !== "string" || !isValidStoreLogo(image))) {
+    return res.status(400).json({ error: "Add up to five valid hero images." });
+  }
+  if (Buffer.byteLength(JSON.stringify({ logo, favicon, heroImages }), "utf8") > 4_800_000) {
+    return res.status(413).json({ error: "The combined store images are too large. Use smaller images or HTTPS URLs." });
+  }
   if (supportEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail)) {
     return res.status(400).json({ error: "Enter a valid support email address." });
   }
   if (supportPhone && !/^[+0-9(). -]{7,24}$/.test(supportPhone)) {
     return res.status(400).json({ error: "Enter a valid support phone number." });
   }
-  const settings = { name, logo, supportEmail, supportPhone };
+  const settings = { name, logo, favicon, heroImages, supportEmail, supportPhone };
   writeStoreSettings(settings);
   res.json(settings);
 });
