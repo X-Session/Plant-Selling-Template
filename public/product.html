@@ -9,6 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="cart-coupons.css">
+  <link rel="stylesheet" href="checkout.css">
   <link rel="stylesheet" href="product.css">
 </head>
 <body class="product-page-body">
@@ -21,7 +23,7 @@
     <div class="header-actions">
       <button class="icon-button search-toggle" type="button" id="detailSearchToggle" aria-label="Search products" aria-expanded="false" aria-controls="detailSearchPanel">⌕</button>
       <a class="icon-button account-button" href="/admin.html" aria-label="Account">♙</a>
-      <a class="icon-button bag-button" id="detailBagLink" href="/?openCart=1" aria-label="Shopping bag, 0 items">♧<span class="cart-count" id="detailCartCount">0</span></a>
+      <button class="icon-button bag-button" id="detailBagLink" type="button" aria-label="Shopping bag, 0 items" aria-expanded="false" aria-controls="detailBagDrawer">♧<span class="cart-count" id="detailCartCount">0</span></button>
     </div>
   </header>
   <section class="detail-search-panel" id="detailSearchPanel" aria-label="Search products" hidden>
@@ -65,8 +67,36 @@
     </div>
   </main>
 
+  <dialog class="checkout-dialog" id="checkoutDialog" aria-labelledby="checkoutTitle">
+    <form class="checkout-form" id="checkoutForm">
+      <header class="checkout-dialog-head"><div><p>DELIVERY</p><h2 id="checkoutTitle">Your details</h2></div><button type="button" class="checkout-close" id="closeCheckout" aria-label="Close checkout">×</button></header>
+      <p class="checkout-intro">Where should we send your order?</p>
+      <div class="checkout-fields">
+        <label class="checkout-wide">Full name<input name="name" autocomplete="name" required minlength="2" maxlength="100"></label>
+        <label>Email address<input name="email" type="email" autocomplete="email" required></label>
+        <label>Mobile number<input name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit number" required></label>
+        <label class="checkout-wide">Address line 1<input name="addressLine1" autocomplete="address-line1" maxlength="200" required></label>
+        <label class="checkout-wide">Address line 2 <small>Optional</small><input name="addressLine2" autocomplete="address-line2" maxlength="200"></label>
+        <label>City<input name="city" autocomplete="address-level2" required></label>
+        <label>State<input name="state" autocomplete="address-level1" required></label>
+        <label>PIN code<input name="postalCode" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{6}" maxlength="6" required></label>
+      </div>
+      <div class="checkout-remember-row"><label><input id="rememberCustomer" type="checkbox"> Remember my details on this device</label><button type="button" id="forgetCustomer" hidden>Forget saved details</button></div>
+      <p class="checkout-privacy-note">Saved only in this browser. Don’t use this on a shared device.</p>
+      <p class="checkout-payment-note">You’ll complete payment securely with Razorpay.</p>
+      <div class="checkout-actions"><button type="button" class="secondary" id="cancelCheckout">Cancel</button><button type="submit" class="button button-dark" id="payNowButton">Continue to payment</button></div>
+    </form>
+  </dialog>
+  <div class="detail-bag-overlay" id="detailBagOverlay" hidden></div>
+  <aside class="detail-bag-drawer" id="detailBagDrawer" role="dialog" aria-modal="true" aria-label="Your shopping bag" aria-hidden="true" inert>
+    <header class="drawer-head detail-bag-head"><b>Your bag <span id="detailDrawerCount">(0)</span></b><button type="button" id="detailBagClose" aria-label="Close bag">×</button></header>
+    <div class="drawer-content detail-bag-items" id="detailBagItems"></div>
+    <footer class="drawer-foot detail-bag-footer"><section class="coupon-entry"><label for="couponCodeInput">Have a coupon?</label><div class="coupon-controls"><input id="couponCodeInput" type="text" maxlength="30" placeholder="Enter code"><button type="button" id="applyCoupon">Apply</button><button type="button" id="removeCoupon" hidden>Remove</button></div><small id="couponMessage" role="status" aria-live="polite"></small></section><div class="coupon-discount-row" id="couponDiscountRow" hidden><span>Coupon <b id="appliedCouponCode"></b></span><b id="couponDiscountAmount">−₹0</b></div><div><span>Subtotal</span><b id="cartSubtotal">₹0</b></div><div class="cart-total-row"><span>Total</span><b id="cartTotal">₹0</b></div><button class="button button-dark" id="checkoutButton" type="button">Continue to checkout ↗</button><small>Shipping and taxes calculated at checkout.</small></footer>
+  </aside>
   <footer class="detail-footer"><a class="brand" href="/">verdant<span class="brand-dot">.</span></a><a href="/#shop">Continue shopping ↗</a></footer>
   <div class="toast" id="detailToast" role="status" aria-live="polite"></div>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <script src="product.js" defer></script>
+  <script src="checkout.js" defer></script>
 </body>
 </html>

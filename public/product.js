@@ -7,6 +7,7 @@ const fallbackImage='images/peace-lily.svg';
 const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const formatPrice=value=>`₹${Number(value||0).toLocaleString('en-IN')}`;
 let catalogProducts=[];
+let detailAppliedCoupon=null;
 
 const mobileMenu=document.getElementById('detailMobileMenu');
 const menuToggle=document.getElementById('detailMenuToggle');
@@ -29,6 +30,9 @@ const searchToggle=document.getElementById('detailSearchToggle');
 const searchPanel=document.getElementById('detailSearchPanel');
 const searchInput=document.getElementById('detailSearchInput');
 const searchResults=document.getElementById('detailSearchResults');
+const detailBagDrawer=document.getElementById('detailBagDrawer');
+const detailBagOverlay=document.getElementById('detailBagOverlay');
+const detailBagItems=document.getElementById('detailBagItems');
 function closeProductSearch(){
   searchPanel.hidden=true;
   searchResults.hidden=true;
@@ -97,12 +101,28 @@ document.addEventListener('click',event=>{
 
 try{
   const savedCart=JSON.parse(localStorage.getItem('verdant-cart'));
-  const itemCount=Array.isArray(savedCart)?savedCart.reduce((total,item)=>total+(Number.isInteger(item?.qty)&&item.qty>0?item.qty:0),0):0;
+  updateDetailCartCount(Array.isArray(savedCart)?savedCart:[]);
+}catch(_error){
+  updateDetailCartCount([]);
+}
+
+function updateDetailCartCount(cart){
+  const itemCount=cart.reduce((total,item)=>total+(Number.isInteger(item?.qty)&&item.qty>0?item.qty:0),0);
   document.getElementById('detailCartCount').textContent=itemCount;
   document.getElementById('detailBagLink').setAttribute('aria-label',`Shopping bag, ${itemCount} items`);
-}catch(_error){
-  document.getElementById('detailCartCount').textContent='0';
 }
+
+window.addEventListener('storage',event=>{
+  if(event.key!=='verdant-cart')return;
+  try{
+    const updatedCart=JSON.parse(event.newValue||'[]');
+    const cart=Array.isArray(updatedCart)?updatedCart:[];
+    updateDetailCartCount(cart);
+    if(!detailBagDrawer.inert)renderDetailBag(cart);
+  }catch(_error){
+    updateDetailCartCount([]);
+  }
+});
 
 function renderRelatedProducts(products,current){
   const sameCategory=products.filter(product=>product.id!==current.id&&product.category===current.category);
@@ -126,6 +146,8 @@ function addToBag(product){
     if(existing)existing.qty++;
     else cart.push({name:product.name,price:Number(product.price),image:product.image||fallbackImage,imageAlt:product.name,qty:1});
     localStorage.setItem('verdant-cart',JSON.stringify(cart));
+    updateDetailCartCount(cart);
+    if(!detailBagDrawer.inert)renderDetailBag(cart);
     const toast=document.getElementById('detailToast');
     toast.textContent=`${product.name} added to your bag`;
     toast.classList.add('show');
@@ -134,6 +156,119 @@ function addToBag(product){
     window.alert('Your bag could not be updated in this browser.');
   }
 }
+
+function readDetailCart(){
+  try{
+    const cart=JSON.parse(localStorage.getItem('verdant-cart'));
+    return Array.isArray(cart)?cart:[];
+  }catch(_error){
+    return [];
+  }
+}
+
+function renderDetailBag(cart=readDetailCart()){
+  updateDetailCartCount(cart);
+  const subtotal=cart.reduce((sum,item)=>sum+(Number(item.price)||0)*(Number(item.qty)||0),0);
+  let discount=0;
+  const couponMessage=document.getElementById('couponMessage');
+  if(detailAppliedCoupon&&subtotal<detailAppliedCoupon.minimumPurchase){
+    detailAppliedCoupon=null;
+    localStorage.removeItem('verdant-applied-coupon');
+    document.getElementById('couponCodeInput').value='';
+    couponMessage.textContent='Coupon removed because the minimum spend is no longer met.';
+    couponMessage.className='coupon-message error';
+  }
+  if(detailAppliedCoupon){
+    const rawDiscount=detailAppliedCoupon.type==='percent'?subtotal*detailAppliedCoupon.value/100:detailAppliedCoupon.value;
+    discount=Math.round(Math.min(subtotal,rawDiscount)*100)/100;
+    couponMessage.textContent=`${detailAppliedCoupon.code} applied. You save ₹${discount.toLocaleString('en-IN')}.`;
+    couponMessage.className='coupon-message success';
+  }
+  document.getElementById('detailDrawerCount').textContent=`(${cart.reduce((sum,item)=>sum+(Number(item.qty)||0),0)})`;
+  document.getElementById('cartSubtotal').textContent=formatPrice(subtotal);
+  document.getElementById('cartTotal').textContent=formatPrice(subtotal-discount);
+  document.getElementById('couponDiscountRow').hidden=!detailAppliedCoupon;
+  document.getElementById('appliedCouponCode').textContent=detailAppliedCoupon?detailAppliedCoupon.code:'';
+  document.getElementById('couponDiscountAmount').textContent=`−₹${discount.toLocaleString('en-IN')}`;
+  document.getElementById('removeCoupon').hidden=!detailAppliedCoupon;
+  detailBagItems.innerHTML=cart.length?cart.map((item,index)=>`<div class="cart-line"><div class="cart-item-main"><img class="cart-item-image" src="${escapeHTML(item.image||fallbackImage)}" alt="${escapeHTML(item.imageAlt||item.name)}"><div><b>${escapeHTML(item.name)}</b><br><small>${formatPrice(item.price)} each</small></div></div><div class="cart-item-total"><b>${formatPrice(Number(item.price)*Number(item.qty))}</b><div class="cart-quantity-controls"><button type="button" data-bag-action="decrease" data-index="${index}" aria-label="Decrease ${escapeHTML(item.name)} quantity" ${item.qty<=1?'disabled':''}>−</button><span aria-label="Quantity" aria-live="polite">${Number(item.qty)||1}</span><button type="button" data-bag-action="increase" data-index="${index}" aria-label="Increase ${escapeHTML(item.name)} quantity" ${item.qty>=99?'disabled':''}>+</button></div><button type="button" data-bag-action="remove" data-index="${index}">Remove</button></div></div>`).join(''):'<p>Your bag is waiting for something green.</p>';
+}
+
+async function applyDetailCoupon(){
+  const code=document.getElementById('couponCodeInput').value.trim();
+  const message=document.getElementById('couponMessage');
+  const cart=readDetailCart();
+  if(!code){message.textContent='Enter a coupon code.';message.className='coupon-message error';return;}
+  if(!cart.length){message.textContent='Add an item to your bag before applying a coupon.';message.className='coupon-message error';return;}
+  const subtotal=cart.reduce((sum,item)=>sum+item.price*item.qty,0);
+  try{
+    const response=await fetch('/api/coupons/validate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,subtotal})});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error||'Could not apply coupon.');
+    detailAppliedCoupon=result.coupon;
+    localStorage.setItem('verdant-applied-coupon',detailAppliedCoupon.code);
+    renderDetailBag(cart);
+  }catch(error){
+    detailAppliedCoupon=null;
+    localStorage.removeItem('verdant-applied-coupon');
+    message.textContent=error.message;
+    message.className='coupon-message error';
+    renderDetailBag(cart);
+    message.textContent=error.message;
+    message.className='coupon-message error';
+  }
+}
+
+function openDetailBag(){
+  renderDetailBag();
+  detailBagDrawer.inert=false;
+  detailBagDrawer.setAttribute('aria-hidden','false');
+  document.getElementById('detailBagLink').setAttribute('aria-expanded','true');
+  detailBagOverlay.hidden=false;
+  requestAnimationFrame(()=>detailBagOverlay.classList.add('open'));
+  detailBagDrawer.classList.add('open');
+  const savedCoupon=localStorage.getItem('verdant-applied-coupon');
+  if(savedCoupon&&!detailAppliedCoupon){
+    document.getElementById('couponCodeInput').value=savedCoupon;
+    applyDetailCoupon();
+  }
+}
+
+function closeDetailBag(){
+  detailBagDrawer.classList.remove('open');
+  detailBagDrawer.inert=true;
+  detailBagDrawer.setAttribute('aria-hidden','true');
+  document.getElementById('detailBagLink').setAttribute('aria-expanded','false');
+  detailBagOverlay.classList.remove('open');
+  window.setTimeout(()=>{if(!detailBagOverlay.classList.contains('open'))detailBagOverlay.hidden=true;},220);
+}
+
+document.getElementById('detailBagLink').addEventListener('click',openDetailBag);
+document.getElementById('detailBagClose').addEventListener('click',closeDetailBag);
+detailBagOverlay.addEventListener('click',closeDetailBag);
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!detailBagDrawer.inert)closeDetailBag()});
+document.getElementById('applyCoupon').addEventListener('click',applyDetailCoupon);
+document.getElementById('couponCodeInput').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();applyDetailCoupon()}});
+document.getElementById('removeCoupon').addEventListener('click',()=>{
+  detailAppliedCoupon=null;
+  localStorage.removeItem('verdant-applied-coupon');
+  document.getElementById('couponCodeInput').value='';
+  document.getElementById('couponMessage').textContent='Coupon removed.';
+  document.getElementById('couponMessage').className='coupon-message';
+  renderDetailBag();
+});
+detailBagItems.addEventListener('click',event=>{
+  const button=event.target.closest('[data-bag-action]');
+  if(!button)return;
+  const cart=readDetailCart();
+  const index=Number(button.dataset.index);
+  if(!cart[index])return;
+  if(button.dataset.bagAction==='increase')cart[index].qty=Math.min(99,cart[index].qty+1);
+  else if(button.dataset.bagAction==='decrease')cart[index].qty=Math.max(1,cart[index].qty-1);
+  else cart.splice(index,1);
+  localStorage.setItem('verdant-cart',JSON.stringify(cart));
+  renderDetailBag(cart);
+});
 
 async function loadProduct(){
   if(!productId){loading.hidden=true;errorState.hidden=false;return;}
@@ -177,5 +312,24 @@ async function loadProduct(){
     errorState.hidden=false;
   }
 }
+
+window.verdantCheckout={
+  getItems:()=>readDetailCart(),
+  getCouponCode:()=>detailAppliedCoupon?.code||localStorage.getItem('verdant-applied-coupon')||'',
+  clearCart:()=>{
+    localStorage.setItem('verdant-cart','[]');
+    localStorage.removeItem('verdant-applied-coupon');
+    detailAppliedCoupon=null;
+    document.getElementById('couponCodeInput').value='';
+    renderDetailBag([]);
+  },
+  closeBag:closeDetailBag,
+  notify:message=>{
+    const toast=document.getElementById('detailToast');
+    toast.textContent=message;
+    toast.classList.add('show');
+    window.setTimeout(()=>toast.classList.remove('show'),2200);
+  }
+};
 
 loadProduct();

@@ -1,15 +1,25 @@
 const express = require("express");
 const path = require("path");
 const fs = require("fs");
+const crypto = require("crypto");
+const Razorpay = require("razorpay");
+
+require("dotenv").config({ path: path.join(__dirname, ".env") });
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, "public", "products.json");
-const ORDERS_FILE = path.join(__dirname, "public", "orders.json");
+const ORDERS_FILE = path.join(__dirname, "orders.json");
+const LEGACY_ORDERS_FILE = path.join(__dirname, "public", "orders.json");
 const COUPONS_FILE = path.join(__dirname, "coupons.json");
+const PENDING_PAYMENTS_FILE = path.join(__dirname, "pending-payments.json");
 
 app.use(express.json({ limit: "5mb" }));
 app.use(express.urlencoded({ extended: true }));
+app.use((req, res, next) => {
+  if (req.path === "/orders.json") return res.sendStatus(404);
+  next();
+});
 app.use(express.static(path.join(__dirname, "public")));
 
 function readProducts() {
@@ -17,7 +27,12 @@ function readProducts() {
 }
 
 function readOrders() {
-  if (!fs.existsSync(ORDERS_FILE)) fs.writeFileSync(ORDERS_FILE, "[]");
+  if (!fs.existsSync(ORDERS_FILE)) {
+    const legacyOrders = fs.existsSync(LEGACY_ORDERS_FILE)
+      ? JSON.parse(fs.readFileSync(LEGACY_ORDERS_FILE, "utf8"))
+      : [];
+    fs.writeFileSync(ORDERS_FILE, JSON.stringify(legacyOrders, null, 2));
+  }
   return JSON.parse(fs.readFileSync(ORDERS_FILE, "utf8"));
 }
 
@@ -36,6 +51,15 @@ function readCoupons() {
 
 function writeCoupons(coupons) {
   fs.writeFileSync(COUPONS_FILE, JSON.stringify(coupons, null, 2));
+}
+
+function readPendingPayments() {
+  if (!fs.existsSync(PENDING_PAYMENTS_FILE)) fs.writeFileSync(PENDING_PAYMENTS_FILE, "{}");
+  return JSON.parse(fs.readFileSync(PENDING_PAYMENTS_FILE, "utf8"));
+}
+
+function writePendingPayments(payments) {
+  fs.writeFileSync(PENDING_PAYMENTS_FILE, JSON.stringify(payments, null, 2));
 }
 
 function makeId(name) {
@@ -64,6 +88,59 @@ function calculateCoupon(code, subtotal) {
     discount,
     total: Math.max(0, Math.round((subtotal - discount) * 100) / 100)
   };
+}
+
+function calculateBasket(items, couponCode = "") {
+  if (!Array.isArray(items) || items.length === 0) return { error: "Your cart is empty." };
+  const catalogue = readProducts();
+  const orderItems = [];
+  let subtotal = 0;
+  for (const item of items) {
+    const product = catalogue.find(candidate => candidate.id === item.id) || catalogue.find(candidate => candidate.name.toLowerCase() === String(item.name || "").trim().toLowerCase());
+    const quantity = Number(item.quantity);
+    if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+      return { error: "Invalid product or quantity in cart." };
+    }
+    subtotal += product.price * quantity;
+    orderItems.push({ id: product.id, name: product.name, price: product.price, quantity });
+  }
+  let discount = 0;
+  let total = subtotal;
+  if (couponCode) {
+    const result = calculateCoupon(couponCode, subtotal);
+    if (result.error) return result;
+    discount = result.discount;
+    total = result.total;
+  }
+  return { items: orderItems, subtotal, discount, total, coupon: couponCode || null };
+}
+
+function normalizeCustomer(input = {}) {
+  const customer = {
+    name: String(input.name || "").trim(),
+    email: String(input.email || "").trim().toLowerCase(),
+    phone: String(input.phone || "").replace(/\D/g, ""),
+    addressLine1: String(input.addressLine1 || "").trim(),
+    addressLine2: String(input.addressLine2 || "").trim(),
+    city: String(input.city || "").trim(),
+    state: String(input.state || "").trim(),
+    postalCode: String(input.postalCode || "").trim()
+  };
+  if (customer.name.length < 2 || customer.name.length > 100) return { error: "Enter your full name." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)) return { error: "Enter a valid email address." };
+  if (!/^\d{10}$/.test(customer.phone)) return { error: "Enter a valid 10-digit phone number." };
+  if (!customer.addressLine1 || customer.addressLine1.length > 200) return { error: "Enter a valid delivery address." };
+  if (customer.addressLine2.length > 200 || !customer.city || !customer.state || !/^\d{6}$/.test(customer.postalCode)) {
+    return { error: "Enter your city, state, and valid 6-digit PIN code." };
+  }
+  return customer;
+}
+
+function getRazorpayClient() {
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  if (!keyId || !keySecret) return null;
+  return new Razorpay({ key_id: keyId, key_secret: keySecret });
 }
 
 // Health check
@@ -171,52 +248,127 @@ app.post("/api/coupons/validate", (req, res) => {
   res.json(result);
 });
 
-// Demo order endpoint. No payment is collected and orders are not persisted.
-app.post("/api/orders", (req, res) => {
-  const items = req.body.items;
-  if (!Array.isArray(items) || items.length === 0) {
-    return res.status(400).json({ error: "Your cart is empty." });
-  }
-  const catalogue = readProducts();
-  let total = 0;
-  const orderItems = [];
-  for (const item of items) {
-    const product = catalogue.find(p => p.id === item.id) || catalogue.find(p => p.name.toLowerCase() === String(item.name || "").trim().toLowerCase());
-    const quantity = Number(item.quantity);
-    if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
-      return res.status(400).json({ error: "Invalid product or quantity in cart." });
-    }
-    total += product.price * quantity;
-    orderItems.push({ id: product.id, name: product.name, price: product.price, quantity });
-  }
-  const subtotal = total;
+app.get("/api/payments/config", (_req, res) => {
+  const enabled = Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+  res.json({ enabled, keyId: enabled ? process.env.RAZORPAY_KEY_ID : null, currency: "INR" });
+});
+
+app.post("/api/payments/create-order", async (req, res) => {
+  const razorpay = getRazorpayClient();
+  if (!razorpay) return res.status(503).json({ error: "Online payments are not configured. Add Razorpay test keys to your .env file." });
+  const customer = normalizeCustomer(req.body.customer);
+  if (customer.error) return res.status(400).json({ error: customer.error });
   const couponCode = String(req.body.coupon || "").trim().toUpperCase();
-  let discount = 0;
-  if (couponCode) {
-    const result = calculateCoupon(couponCode, subtotal);
-    if (result.error) return res.status(400).json({ error: result.error });
-    discount = result.discount;
-    total = result.total;
+  const basket = calculateBasket(req.body.items, couponCode);
+  if (basket.error) return res.status(400).json({ error: basket.error });
+  const amount = Math.round(basket.total * 100);
+  if (amount < 100) return res.status(400).json({ error: "The order total must be at least ₹1 to use Razorpay checkout." });
+
+  try {
+    const receipt = `vd_${Date.now().toString(36)}`;
+    const paymentOrder = await razorpay.orders.create({
+      amount,
+      currency: "INR",
+      receipt,
+      notes: { coupon: couponCode || "", item_count: String(basket.items.length) }
+    });
+    const pendingPayments = readPendingPayments();
+    pendingPayments[paymentOrder.id] = {
+      ...basket,
+      customer,
+      amount,
+      createdAt: new Date().toISOString()
+    };
+    writePendingPayments(pendingPayments);
+    res.status(201).json({
+      keyId: process.env.RAZORPAY_KEY_ID,
+      orderId: paymentOrder.id,
+      amount: paymentOrder.amount,
+      currency: paymentOrder.currency,
+      customer,
+      subtotal: basket.subtotal,
+      discount: basket.discount,
+      total: basket.total
+    });
+  } catch (error) {
+    console.error("Razorpay order creation failed:", error.message);
+    res.status(502).json({ error: "Could not start payment. Check your Razorpay test keys and try again." });
   }
-  const orderId = Date.now();
-  const newOrder = {
-    id: orderId,
-    items: orderItems,
-    subtotal,
-    discount,
-    coupon: couponCode || null,
-    total,
-    currency: "INR",
-    status: "demo-not-paid",
-    createdAt: new Date().toISOString()
-  };
+});
+
+app.post("/api/payments/verify", async (req, res) => {
+  const razorpay = getRazorpayClient();
+  if (!razorpay) return res.status(503).json({ error: "Online payments are not configured." });
+  const orderId = String(req.body.razorpay_order_id || "");
+  const paymentId = String(req.body.razorpay_payment_id || "");
+  const signature = String(req.body.razorpay_signature || "");
+  if (!orderId || !paymentId || !/^[a-f0-9]{64}$/i.test(signature)) {
+    return res.status(400).json({ error: "Payment verification details are incomplete." });
+  }
+  const expectedSignature = crypto.createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+    .update(`${orderId}|${paymentId}`)
+    .digest("hex");
+  if (!crypto.timingSafeEqual(Buffer.from(expectedSignature, "hex"), Buffer.from(signature, "hex"))) {
+    return res.status(400).json({ error: "Payment signature is invalid." });
+  }
+
   const orders = readOrders();
-  orders.push(newOrder);
-  writeOrders(orders);
-  res.status(201).json({
-    message: "Order placed successfully! (Demo - no payment processed)",
-    order: newOrder
-  });
+  const existingOrder = orders.find(order => order.paymentId === paymentId);
+  if (existingOrder) return res.json({ message: "Payment already verified.", order: existingOrder });
+  const pendingPayments = readPendingPayments();
+  const pending = pendingPayments[orderId];
+  if (!pending) return res.status(404).json({ error: "Payment order was not found or has already expired." });
+
+  try {
+    let payment = await razorpay.payments.fetch(paymentId);
+    if (payment.order_id !== orderId || Number(payment.amount) !== pending.amount || payment.currency !== "INR") {
+      return res.status(400).json({ error: "Payment details do not match this order." });
+    }
+    if (payment.status === "authorized") {
+      payment = await razorpay.payments.capture(paymentId, pending.amount, "INR");
+    }
+    if (payment.status !== "captured") return res.status(400).json({ error: "Payment has not been captured." });
+
+    const order = {
+      id: makeId("order"),
+      items: pending.items,
+      subtotal: pending.subtotal,
+      discount: pending.discount,
+      coupon: pending.coupon,
+      total: pending.total,
+      currency: "INR",
+      status: "Pending",
+      paymentStatus: "captured",
+      paymentId,
+      paymentOrderId: orderId,
+      customer: {
+        name: pending.customer.name,
+        email: pending.customer.email,
+        phone: pending.customer.phone
+      },
+      shippingAddress: {
+        addressLine1: pending.customer.addressLine1,
+        addressLine2: pending.customer.addressLine2,
+        city: pending.customer.city,
+        state: pending.customer.state,
+        postalCode: pending.customer.postalCode,
+        country: "India"
+      },
+      createdAt: new Date().toISOString()
+    };
+    orders.unshift(order);
+    writeOrders(orders);
+    delete pendingPayments[orderId];
+    writePendingPayments(pendingPayments);
+    res.json({ message: "Payment verified and order placed.", order });
+  } catch (error) {
+    console.error("Razorpay payment verification failed:", error.message);
+    res.status(502).json({ error: "Could not verify payment with Razorpay. Contact support before retrying." });
+  }
+});
+
+app.post("/api/orders", (_req, res) => {
+  res.status(410).json({ error: "Demo checkout is disabled. Use the Razorpay checkout flow." });
 });
 
 // Admin product management
@@ -275,6 +427,36 @@ app.delete("/api/products/:id", (req, res) => {
   res.status(204).end();
 });
 
+app.get("/api/admin/orders", (_req, res) => {
+  const pendingOrders = Object.entries(readPendingPayments()).map(([paymentOrderId, pending]) => ({
+    id: `PAY-${paymentOrderId}`,
+    paymentOrderId,
+    items: pending.items,
+    subtotal: pending.subtotal,
+    discount: pending.discount,
+    coupon: pending.coupon,
+    total: pending.total,
+    currency: "INR",
+    status: "Awaiting payment",
+    paymentStatus: "pending",
+    customer: {
+      name: pending.customer.name,
+      email: pending.customer.email,
+      phone: pending.customer.phone
+    },
+    shippingAddress: {
+      addressLine1: pending.customer.addressLine1,
+      addressLine2: pending.customer.addressLine2,
+      city: pending.customer.city,
+      state: pending.customer.state,
+      postalCode: pending.customer.postalCode,
+      country: "India"
+    },
+    createdAt: pending.createdAt
+  }));
+  res.json([...readOrders(), ...pendingOrders].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+});
+
 app.get("/api/orders", (_req, res) => {
   res.json(readOrders());
 });
@@ -290,6 +472,17 @@ app.patch("/api/orders/:id/status", (req, res) => {
   order.updatedAt = new Date().toISOString();
   writeOrders(orders);
   res.json(order);
+});
+
+app.delete("/api/admin/orders/:id", (req, res) => {
+  if (req.params.id.startsWith("PAY-")) {
+    return res.status(409).json({ error: "This payment is still in progress and cannot be deleted yet." });
+  }
+  const orders = readOrders();
+  const next = orders.filter(order => order.id !== req.params.id);
+  if (next.length === orders.length) return res.status(404).json({ error: "Order not found." });
+  writeOrders(next);
+  res.status(204).end();
 });
 
 // Create and persist storefront checkout orders for the admin dashboard to track.

@@ -119,6 +119,7 @@ function updateCart(){
  const couponMessage=document.getElementById('couponMessage');
  if(appliedCoupon&&subtotal<appliedCoupon.minimumPurchase){
   appliedCoupon=null;
+  localStorage.removeItem('verdant-applied-coupon');
   couponMessage.textContent='Coupon removed because the minimum spend is no longer met.';
   couponMessage.className='coupon-message error';
  }
@@ -154,8 +155,10 @@ async function applyCoupon(){
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||'Could not apply coupon.');
   appliedCoupon=data.coupon;
+  localStorage.setItem('verdant-applied-coupon',appliedCoupon.code);
   updateCart();
  }catch(error){
+  localStorage.removeItem('verdant-applied-coupon');
   message.textContent=error.message;
   message.className='coupon-message error';
  }
@@ -164,6 +167,7 @@ document.getElementById('applyCoupon').addEventListener('click',applyCoupon);
 document.getElementById('couponCodeInput').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();applyCoupon()}});
 document.getElementById('removeCoupon').addEventListener('click',()=>{
  appliedCoupon=null;
+ localStorage.removeItem('verdant-applied-coupon');
  document.getElementById('couponCodeInput').value='';
  document.getElementById('couponMessage').textContent='Coupon removed.';
  document.getElementById('couponMessage').className='coupon-message';
@@ -176,7 +180,6 @@ document.getElementById('cartButton').addEventListener('click',openCart);documen
 document.getElementById('menuToggle').addEventListener('click',()=>{menu.classList.add('open');overlay.classList.add('open')});document.getElementById('closeMenu').addEventListener('click',closePanels);
 menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',closePanels));
 document.getElementById('searchToggle').addEventListener('click',()=>{searchInput.focus();window.scrollTo({top:0,behavior:'smooth'})});
-document.getElementById('checkoutButton').addEventListener('click',async()=>{if(!cart.length){toast('Your bag is empty.');return}try{const result=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:cart.map(item=>({name:item.name,quantity:item.qty})),coupon:appliedCoupon?.code})});const data=await result.json();if(!result.ok)throw new Error(data.error||'Could not place order');toast(`Order ${data.order.id} placed!`);cart=[];appliedCoupon=null;document.getElementById('couponCodeInput').value='';updateCart()}catch(error){toast(error.message)}});
 document.getElementById('newsletterForm').addEventListener('submit',e=>{e.preventDefault();document.getElementById('newsletterMessage').textContent='You’re on the list — keep an eye on your inbox!';e.target.reset()});
 async function loadStorefrontProducts(){
  try{
@@ -191,9 +194,21 @@ async function loadStorefrontProducts(){
 updateCart();
 loadStorefrontProducts();
 renderProducts();
+const savedCouponCode=localStorage.getItem('verdant-applied-coupon');
+if(savedCouponCode){
+ document.getElementById('couponCodeInput').value=savedCouponCode;
+ applyCoupon();
+}
 const storefrontAction=new URLSearchParams(window.location.search);
 if(storefrontAction.has('focusSearch')){
  window.scrollTo({top:0});
  searchInput.focus();
 }
 if(storefrontAction.has('openCart'))openCart();
+window.verdantCheckout={
+ getItems:()=>cart.map(item=>({...item})),
+ getCouponCode:()=>appliedCoupon?.code||'',
+ clearCart:()=>{cart=[];appliedCoupon=null;localStorage.removeItem('verdant-applied-coupon');document.getElementById('couponCodeInput').value='';updateCart()},
+ closeBag:closePanels,
+ notify:toast
+};
