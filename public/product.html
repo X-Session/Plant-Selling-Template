@@ -11,12 +11,13 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="cart-coupons.css">
   <link rel="stylesheet" href="checkout.css">
+  <link rel="stylesheet" href="store-settings.css">
   <link rel="stylesheet" href="product.css">
 </head>
 <body class="product-page-body">
   <header class="site-header detail-site-header">
     <button class="icon-button menu-toggle" id="detailMenuToggle" aria-label="Open menu" aria-expanded="false" aria-controls="detailMobileMenu"><span></span><span></span><span></span></button>
-    <a class="brand" href="/" aria-label="Verdant home"><span class="brand-mark">✿</span><span>verdant<span class="brand-dot">.</span></span></a>
+    <a class="brand" href="/" aria-label="Verdant home"><span class="brand-mark"><img data-store-logo src="/images/verdant-mark.svg" alt=""></span><span data-store-name>Verdant</span><span class="brand-dot">.</span></a>
     <nav class="desktop-nav" aria-label="Main navigation">
       <a href="/#shop">Shop</a><a href="/#categories">Categories</a><a href="/#why-us">Our promise</a><a href="/#journal">Plant journal</a>
     </nav>
@@ -84,6 +85,7 @@
       <div class="checkout-remember-row"><label><input id="rememberCustomer" type="checkbox"> Remember my details on this device</label><button type="button" id="forgetCustomer" hidden>Forget saved details</button></div>
       <p class="checkout-privacy-note">Saved only in this browser. Don’t use this on a shared device.</p>
       <p class="checkout-payment-note">You’ll complete payment securely with Razorpay.</p>
+      <p class="checkout-support-note" data-store-support-message hidden>Need help? <a data-store-support-email></a> <a data-store-support-phone></a></p>
       <div class="checkout-actions"><button type="button" class="secondary" id="cancelCheckout">Cancel</button><button type="submit" class="button button-dark" id="payNowButton">Continue to payment</button></div>
     </form>
   </dialog>
@@ -93,9 +95,10 @@
     <div class="drawer-content detail-bag-items" id="detailBagItems"></div>
     <footer class="drawer-foot detail-bag-footer"><section class="coupon-entry"><label for="couponCodeInput">Have a coupon?</label><div class="coupon-controls"><input id="couponCodeInput" type="text" maxlength="30" placeholder="Enter code"><button type="button" id="applyCoupon">Apply</button><button type="button" id="removeCoupon" hidden>Remove</button></div><small id="couponMessage" role="status" aria-live="polite"></small></section><div class="coupon-discount-row" id="couponDiscountRow" hidden><span>Coupon <b id="appliedCouponCode"></b></span><b id="couponDiscountAmount">−₹0</b></div><div><span>Subtotal</span><b id="cartSubtotal">₹0</b></div><div class="cart-total-row"><span>Total</span><b id="cartTotal">₹0</b></div><button class="button button-dark" id="checkoutButton" type="button">Continue to checkout ↗</button><small>Shipping and taxes calculated at checkout.</small></footer>
   </aside>
-  <footer class="detail-footer"><a class="brand" href="/">verdant<span class="brand-dot">.</span></a><a href="/#shop">Continue shopping ↗</a></footer>
+  <footer class="detail-footer"><a class="brand" href="/"><span class="brand-mark"><img data-store-logo src="/images/verdant-mark.svg" alt=""></span><span data-store-name>Verdant</span><span class="brand-dot">.</span></a><div class="detail-footer-support" data-store-support-message hidden><a data-store-support-email></a><a data-store-support-phone></a></div><a href="/#shop">Continue shopping ↗</a></footer>
   <div class="toast" id="detailToast" role="status" aria-live="polite"></div>
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script src="store-settings.js" defer></script>
   <script src="product.js" defer></script>
   <script src="checkout.js" defer></script>
 </body>

@@ -38,6 +38,8 @@ npm start
 - `POST /api/payments/verify` — verifies and captures a Razorpay payment before saving the order
 - `POST /api/coupons/validate` — validates an active coupon against a cart subtotal
 - `/api/admin/coupons` — list and manage coupons for the admin dashboard
+- `GET /api/store-settings` — public store name, logo, and support contacts
+- `PUT /api/admin/store-settings` — update the store profile used by the site and Razorpay Checkout
 
 ## Edit products
 Edit `public/products.json`. The storefront's initial product cards are in `public/index.html`; this is a starter template and those cards can be wired to the catalogue API as the next development step.

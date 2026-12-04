@@ -36,6 +36,24 @@ function saveCustomerLocally(customer){
   }
 }
 
+async function getRazorpayStoreLogo(logo){
+  if(logo.startsWith('data:image/'))return logo;
+  const url=new URL(logo,window.location.origin).href;
+  try{
+    const response=await fetch(url);
+    if(!response.ok)throw new Error('Logo unavailable');
+    const blob=await response.blob();
+    return await new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(reader.result);
+      reader.onerror=()=>reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  }catch(_error){
+    return url;
+  }
+}
+
 function closeCheckout(){
   checkoutDialog.close();
   checkoutForm.reset();
@@ -86,12 +104,15 @@ checkoutForm.addEventListener('submit',async event=>{
     const order=await response.json();
     if(!response.ok)throw new Error(order.error||'Could not start payment.');
     saveCustomerLocally(customer);
+    const storeSettings=await window.verdantStoreSettingsReady;
+    const storeLogo=await getRazorpayStoreLogo(storeSettings.logo);
     checkoutDialog.close();
     const razorpay=new window.Razorpay({
       key:order.keyId,
       amount:order.amount,
       currency:order.currency,
-      name:'Verdant',
+      name:storeSettings.name,
+      image:storeLogo,
       description:'Botanical store order',
       order_id:order.orderId,
       prefill:{name:customer.name,email:customer.email,contact:customer.phone},

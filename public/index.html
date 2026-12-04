@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="cart-coupons.css">
   <link rel="stylesheet" href="checkout.css">
+  <link rel="stylesheet" href="store-settings.css">
 </head>
 <body>
   <div class="announcement">
@@ -22,7 +23,7 @@
 
   <header class="site-header">
     <button class="icon-button menu-toggle" aria-label="Open menu" id="menuToggle"><span></span><span></span><span></span></button>
-    <a class="brand" href="#" aria-label="Verdant home"><span class="brand-mark">✿</span><span>verdant<span class="brand-dot">.</span></span></a>
+    <a class="brand" href="#" aria-label="Verdant home"><span class="brand-mark"><img data-store-logo src="/images/verdant-mark.svg" alt=""></span><span data-store-name>Verdant</span><span class="brand-dot">.</span></a>
     <nav class="desktop-nav">
       <a href="#shop">Shop</a><a href="#categories">Categories</a><a href="#why-us">Our promise</a><a href="#journal">Plant journal</a>
     </nav>
@@ -110,7 +111,7 @@
     <section class="newsletter"><div><p class="eyebrow dark-eyebrow">GOOD THINGS IN YOUR INBOX</p><h2>Let’s grow <em>together.</em></h2><p>Plant care tips, fresh arrivals and little reasons to smile. No spam, promise.</p></div><form id="newsletterForm"><label class="newsletter-input"><input type="email" required placeholder="Your email address"><button type="submit">Sign me up ↗</button></label><small id="newsletterMessage">By subscribing, you agree to receive occasional leafy updates.</small></form></section>
   </main>
 
-  <footer class="footer"><div class="footer-main"><div class="footer-brand"><a class="brand brand-footer" href="#"><span class="brand-mark">✿</span><span>verdant<span class="brand-dot">.</span></span></a><p>More green. More good.<br>For homes that feel like you.</p><div class="socials"><a href="#">ig</a><a href="#">p</a><a href="#">f</a></div></div><div><b>Explore</b><a href="#shop">Shop all</a><a href="#categories">Indoor plants</a><a href="#categories">Pots & planters</a><a href="#categories">Plant care</a></div><div><b>Need a hand?</b><a href="#">Contact us</a><a href="#">Shipping & returns</a><a href="#">FAQs</a><a href="#">Plant care guide</a></div><div><b>Say hello</b><p>hello@verdant.example</p><p>Mon–Sat, 10am–6pm</p><a href="#">Instagram ↗</a></div></div><div class="footer-bottom"><span>© 2026 Verdant. Made for growing.</span><span>Privacy · Terms · Shipping</span></div></footer>
+  <footer class="footer"><div class="footer-main"><div class="footer-brand"><a class="brand brand-footer" href="#"><span class="brand-mark"><img data-store-logo src="/images/verdant-mark.svg" alt=""></span><span data-store-name>Verdant</span><span class="brand-dot">.</span></a><p>More green. More good.<br>For homes that feel like you.</p><div class="socials"><a href="#">ig</a><a href="#">p</a><a href="#">f</a></div></div><div><b>Explore</b><a href="#shop">Shop all</a><a href="#categories">Indoor plants</a><a href="#categories">Pots & planters</a><a href="#categories">Plant care</a></div><div><b>Need a hand?</b><a href="#">Contact us</a><a href="#">Shipping & returns</a><a href="#">FAQs</a><a href="#">Plant care guide</a></div><div><b>Say hello</b><a data-store-support-email href="mailto:hello@verdant.example">hello@verdant.example</a><a data-store-support-phone hidden></a><p>Mon–Sat, 10am–6pm</p><a href="#">Instagram ↗</a></div></div><div class="footer-bottom"><span>© 2026 <span data-store-name>Verdant</span>. Made for growing.</span><span>Privacy · Terms · Shipping</span></div></footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <dialog class="checkout-dialog" id="checkoutDialog" aria-labelledby="checkoutTitle">
@@ -130,6 +131,7 @@
       <div class="checkout-remember-row"><label><input id="rememberCustomer" type="checkbox"> Remember my details on this device</label><button type="button" id="forgetCustomer" hidden>Forget saved details</button></div>
       <p class="checkout-privacy-note">Saved only in this browser. Don’t use this on a shared device.</p>
       <p class="checkout-payment-note">You’ll complete payment securely with Razorpay.</p>
+      <p class="checkout-support-note" data-store-support-message hidden>Need help? <a data-store-support-email></a> <a data-store-support-phone></a></p>
       <div class="checkout-actions"><button type="button" class="secondary" id="cancelCheckout">Cancel</button><button type="submit" class="button button-dark" id="payNowButton">Continue to payment</button></div>
     </form>
   </dialog>
@@ -137,6 +139,7 @@
   <div class="overlay" id="overlay"></div>
   <div class="mobile-menu" id="mobileMenu"><button class="close-menu" id="closeMenu">×</button><a href="#shop">Shop</a><a href="#categories">Categories</a><a href="#why-us">Our promise</a><a href="#journal">Plant journal</a></div>
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script src="store-settings.js"></script>
   <script src="script.js"></script>
   <script src="checkout.js"></script>
 </body>

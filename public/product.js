@@ -281,7 +281,8 @@ async function loadProduct(){
     const product=products.find(item=>item.id===productId);
     if(!product)throw new Error('Product not found');
 
-    document.title=`${product.name} | Verdant`;
+    const storeSettings=await window.verdantStoreSettingsReady;
+    document.title=`${product.name} | ${storeSettings.name}`;
     document.getElementById('productBreadcrumb').textContent=product.name;
     document.getElementById('productCategory').textContent=product.category;
     document.getElementById('productName').textContent=product.name;

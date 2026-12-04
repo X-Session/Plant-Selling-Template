@@ -13,6 +13,13 @@ const ORDERS_FILE = path.join(__dirname, "orders.json");
 const LEGACY_ORDERS_FILE = path.join(__dirname, "public", "orders.json");
 const COUPONS_FILE = path.join(__dirname, "coupons.json");
 const PENDING_PAYMENTS_FILE = path.join(__dirname, "pending-payments.json");
+const STORE_SETTINGS_FILE = path.join(__dirname, "store-settings.json");
+const DEFAULT_STORE_SETTINGS = {
+  name: "Verdant",
+  logo: "/images/verdant-mark.svg",
+  supportEmail: "hello@verdant.example",
+  supportPhone: ""
+};
 
 app.use(express.json({ limit: "5mb" }));
 app.use(express.urlencoded({ extended: true }));
@@ -60,6 +67,27 @@ function readPendingPayments() {
 
 function writePendingPayments(payments) {
   fs.writeFileSync(PENDING_PAYMENTS_FILE, JSON.stringify(payments, null, 2));
+}
+
+function readStoreSettings() {
+  if (!fs.existsSync(STORE_SETTINGS_FILE)) {
+    fs.writeFileSync(STORE_SETTINGS_FILE, JSON.stringify(DEFAULT_STORE_SETTINGS, null, 2));
+  }
+  return { ...DEFAULT_STORE_SETTINGS, ...JSON.parse(fs.readFileSync(STORE_SETTINGS_FILE, "utf8")) };
+}
+
+function writeStoreSettings(settings) {
+  fs.writeFileSync(STORE_SETTINGS_FILE, JSON.stringify(settings, null, 2));
+}
+
+function isValidStoreLogo(logo) {
+  if (/^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(logo)) return logo.length <= 4_194_304;
+  if (logo.startsWith("/images/") && !logo.includes("..")) return true;
+  try {
+    return new URL(logo).protocol === "https:";
+  } catch (_error) {
+    return false;
+  }
 }
 
 function makeId(name) {
@@ -146,6 +174,33 @@ function getRazorpayClient() {
 // Health check
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok", app: "Verdant Storefront API" });
+});
+
+app.get("/api/store-settings", (_req, res) => {
+  res.json(readStoreSettings());
+});
+
+app.put("/api/admin/store-settings", (req, res) => {
+  const current = readStoreSettings();
+  const name = String(req.body.name ?? current.name).trim();
+  const logo = String(req.body.logo ?? current.logo).trim();
+  const supportEmail = String(req.body.supportEmail ?? current.supportEmail).trim().toLowerCase();
+  const supportPhone = String(req.body.supportPhone ?? current.supportPhone).trim();
+  if (name.length < 2 || name.length > 80) {
+    return res.status(400).json({ error: "Store name must be between 2 and 80 characters." });
+  }
+  if (!isValidStoreLogo(logo)) {
+    return res.status(400).json({ error: "Choose a valid logo image or an HTTPS image URL." });
+  }
+  if (supportEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail)) {
+    return res.status(400).json({ error: "Enter a valid support email address." });
+  }
+  if (supportPhone && !/^[+0-9(). -]{7,24}$/.test(supportPhone)) {
+    return res.status(400).json({ error: "Enter a valid support phone number." });
+  }
+  const settings = { name, logo, supportEmail, supportPhone };
+  writeStoreSettings(settings);
+  res.json(settings);
 });
 
 // Product catalogue with optional category and search filters
