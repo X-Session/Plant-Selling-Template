@@ -1,0 +1,4 @@
+.homepage-section-visibility{display:flex;flex-wrap:wrap;gap:12px 22px;margin:0;padding:14px;border:1px solid #dcded7;border-radius:4px}
+.homepage-section-visibility legend{padding:0 6px;color:#526159;font-size:12px;font-weight:600}
+.homepage-section-visibility label{display:flex;align-items:center;gap:8px;color:#526159;font-size:12px;font-weight:600}
+.store-settings-form .homepage-section-visibility input[type=checkbox]{width:16px;min-width:16px;height:16px;margin:0;padding:0;accent-color:#064d3d}

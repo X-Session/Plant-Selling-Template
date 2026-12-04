@@ -1,4 +1,4 @@
-const defaultStoreSettings={name:'Verdant',logo:'/images/verdant-mark.svg',favicon:'/images/verdant-mark.svg',heroImages:['/images/hero-garden.svg'],heroSlideInterval:5,supportEmail:'hello@verdant.example',supportPhone:''};
+const defaultStoreSettings={name:'Verdant',logo:'/images/verdant-mark.svg',favicon:'/images/verdant-mark.svg',heroImages:['/images/hero-garden.svg'],heroSlideInterval:5,showHeroSection:true,showPromiseStrip:true,supportEmail:'hello@verdant.example',supportPhone:''};
 let heroSlideTimer=null;
 
 function renderHeroSlideshow(images){
@@ -36,6 +36,10 @@ function renderHeroSlideshow(images){
 }
 
 function applyStoreSettings(settings){
+  const heroSection=document.querySelector('.hero');
+  if(heroSection){const isVisible=settings.showHeroSection!==false;heroSection.hidden=!isVisible;heroSection.style.display=isVisible?'':'none';}
+  const promiseStrip=document.querySelector('.promise-strip');
+  if(promiseStrip){const isVisible=settings.showPromiseStrip!==false;promiseStrip.hidden=!isVisible;promiseStrip.style.display=isVisible?'':'none';}
   document.querySelectorAll('[data-store-name]').forEach(element=>{element.textContent=settings.name;});
   document.querySelectorAll('img[data-store-logo]').forEach(image=>{
     image.src=settings.logo||defaultStoreSettings.logo;

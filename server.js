@@ -20,6 +20,8 @@ const DEFAULT_STORE_SETTINGS = {
   favicon: "/images/verdant-mark.svg",
   heroImages: ["/images/hero-garden.svg"],
   heroSlideInterval: 5,
+  showHeroSection: true,
+  showPromiseStrip: true,
   supportEmail: "hello@verdant.example",
   supportPhone: ""
 };
@@ -190,6 +192,8 @@ app.put("/api/admin/store-settings", (req, res) => {
   const favicon = String(req.body.favicon ?? current.favicon).trim();
   const heroImages = req.body.heroImages === undefined ? current.heroImages : req.body.heroImages;
   const heroSlideInterval = Number(req.body.heroSlideInterval ?? current.heroSlideInterval);
+  const showHeroSection = req.body.showHeroSection ?? current.showHeroSection;
+  const showPromiseStrip = req.body.showPromiseStrip ?? current.showPromiseStrip;
   const supportEmail = String(req.body.supportEmail ?? current.supportEmail).trim().toLowerCase();
   const supportPhone = String(req.body.supportPhone ?? current.supportPhone).trim();
   if (name.length < 2 || name.length > 80) {
@@ -207,6 +211,9 @@ app.put("/api/admin/store-settings", (req, res) => {
   if (!Number.isInteger(heroSlideInterval) || heroSlideInterval < 2 || heroSlideInterval > 120) {
     return res.status(400).json({ error: "Hero image interval must be between 2 and 120 seconds." });
   }
+  if (typeof showHeroSection !== "boolean" || typeof showPromiseStrip !== "boolean") {
+    return res.status(400).json({ error: "Homepage section visibility settings must be boolean values." });
+  }
   if (Buffer.byteLength(JSON.stringify({ logo, favicon, heroImages }), "utf8") > 4_800_000) {
     return res.status(413).json({ error: "The combined store images are too large. Use smaller images or HTTPS URLs." });
   }
@@ -216,7 +223,7 @@ app.put("/api/admin/store-settings", (req, res) => {
   if (supportPhone && !/^[+0-9(). -]{7,24}$/.test(supportPhone)) {
     return res.status(400).json({ error: "Enter a valid support phone number." });
   }
-  const settings = { name, logo, favicon, heroImages, heroSlideInterval, supportEmail, supportPhone };
+  const settings = { name, logo, favicon, heroImages, heroSlideInterval, showHeroSection, showPromiseStrip, supportEmail, supportPhone };
   writeStoreSettings(settings);
   res.json(settings);
 });

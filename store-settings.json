@@ -4,6 +4,8 @@
   "favicon": "/images/verdant-mark.svg",
   "heroImages": [],
   "heroSlideInterval": 12,
+  "showHeroSection": false,
+  "showPromiseStrip": false,
   "supportEmail": "hello@verdant.example",
   "supportPhone": ""
 }
