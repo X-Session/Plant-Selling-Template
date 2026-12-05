@@ -1,4 +1,4 @@
-const defaultStoreSettings={name:'Verdant',logo:'/images/verdant-mark.svg',favicon:'/images/verdant-mark.svg',heroImages:['/images/hero-garden.svg'],heroSlideInterval:5,showHeroSection:true,showPromiseStrip:true,showCategoriesSection:true,categoriesDesign:'original',disabledCategories:[],showCategoryTileBackground:true,showCategoryTileBorder:true,categoryTileWidth:180,categoryTileHeight:132,categoryTileGap:12,categoryTitlePosition:'bottom',showHomeLoadingScreen:true,supportEmail:'hello@verdant.example',supportPhone:''};
+const defaultStoreSettings={name:'Verdant',logo:'/images/verdant-mark.svg',favicon:'/images/verdant-mark.svg',heroImages:['/images/hero-garden.svg'],heroSlideInterval:5,heroTitle:'Good things grow here.',heroHeight:500,heroDescription:'Thoughtfully picked plants and everything you need to help them thrive. A happier home is just one leaf away.',showHeroSection:true,showPromiseStrip:true,showCategoriesSection:true,categoriesDesign:'original',disabledCategories:[],showCategoryTileBackground:true,showCategoryTileBorder:true,categoryTileWidth:180,categoryTileHeight:132,categoryTileGap:12,categoryTitlePosition:'bottom',categorySectionTitlePosition:'top',showHomeLoadingScreen:true,supportEmail:'hello@verdant.example',supportPhone:''};
 let heroSlideTimer=null;
 
 function renderHeroSlideshow(images){
@@ -51,7 +51,17 @@ function configureHomeLoadingScreen(isEnabled){
 function applyStoreSettings(settings){
   configureHomeLoadingScreen(settings.showHomeLoadingScreen!==false);
   const heroSection=document.querySelector('.hero');
-  if(heroSection){const isVisible=settings.showHeroSection!==false;heroSection.hidden=!isVisible;heroSection.style.display=isVisible?'':'none';}
+  if(heroSection){
+    const isVisible=settings.showHeroSection!==false;
+    heroSection.hidden=!isVisible;
+    heroSection.style.display=isVisible?'':'none';
+    const height=Math.max(300,Math.min(900,Number(settings.heroHeight)||500));
+    heroSection.style.minHeight=`${height}px`;
+    const title=document.querySelector('.hero-copy h1');
+    if(title)title.textContent=settings.heroTitle||defaultStoreSettings.heroTitle;
+    const description=document.querySelector('.hero-description');
+    if(description)description.textContent=settings.heroDescription||defaultStoreSettings.heroDescription;
+  }
   const promiseStrip=document.querySelector('.promise-strip');
   if(promiseStrip){const isVisible=settings.showPromiseStrip!==false;promiseStrip.hidden=!isVisible;promiseStrip.style.display=isVisible?'':'none';}
   const categoriesDesign=settings.categoriesDesign==='tiles'?'tiles':'original';
@@ -59,11 +69,13 @@ function applyStoreSettings(settings){
     const isVisible=settings.showCategoriesSection!==false&&section.dataset.categoryLayout===categoriesDesign;
     section.hidden=!isVisible;
     section.style.display=isVisible?'':'none';
+    section.classList.toggle('category-section-title-bottom',settings.categorySectionTitlePosition==='bottom');
   });
   document.querySelectorAll('.category-grid-tiles').forEach(grid=>{
     grid.classList.toggle('category-grid-tiles--plain',settings.showCategoryTileBackground===false);
     grid.classList.toggle('category-grid-tiles--no-border',settings.showCategoryTileBorder===false);
     grid.classList.toggle('category-grid-tiles--side-titles',settings.categoryTitlePosition==='side');
+    grid.classList.toggle('category-grid-tiles--title-top',settings.categoryTitlePosition==='top');
     const savedWidth=Math.max(100,Math.min(300,Number(settings.categoryTileWidth)||180));
     const savedHeight=Math.max(70,Math.min(220,Number(settings.categoryTileHeight)||132));
     const gap=Math.max(0,Math.min(40,Number(settings.categoryTileGap)||12));

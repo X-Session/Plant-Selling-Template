@@ -4,6 +4,9 @@
   "favicon": "/images/verdant-mark.svg",
   "heroImages": [],
   "heroSlideInterval": 12,
+  "heroTitle": "Good things grow here.",
+  "heroHeight": 480,
+  "heroDescription": "The most beautiful plants grow here.",
   "showHeroSection": true,
   "showPromiseStrip": false,
   "showCategoriesSection": true,
@@ -19,6 +22,7 @@
   "categoryTileHeight": 93,
   "categoryTileGap": 0,
   "categoryTitlePosition": "bottom",
+  "categorySectionTitlePosition": "top",
   "showHomeLoadingScreen": true,
   "supportEmail": "hello@verdant.example",
   "supportPhone": ""

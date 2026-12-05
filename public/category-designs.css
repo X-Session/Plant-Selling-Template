@@ -18,8 +18,12 @@
     padding: 4px 2px 6px;
     overflow-x: auto;
     overflow-y: hidden;
-    scroll-snap-type: x proximity;
-    scrollbar-width: none
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
+    scroll-behavior: smooth;
+    overflow-wrap: anywhere;
+    line-height: 1.2
 }
 
 .category-grid-tiles::-webkit-scrollbar {
@@ -29,13 +33,14 @@
 .category-scroll-button {
     position: absolute;
     z-index: 1;
-    top: 50%;
+    top: calc(50% - 14px);
     right: 5px;
     display: grid;
     width: 28px;
     height: 28px;
     place-items: center;
     transform: translateY(-50%);
+    pointer-events: auto;
     border: 0;
     border-radius: 50%;
     background: rgba(255, 253, 250, .84);
@@ -250,7 +255,12 @@
 .category-grid-tiles {
     justify-content: safe center;
     max-width: 100%;
-    overflow: hidden;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
+    scroll-behavior: smooth;
     overflow-wrap: anywhere;
     line-height: 1.2
 }
@@ -281,4 +291,27 @@
         margin-top: 8px;
         margin-bottom: 20px
     }
+}
+
+.category-section-title-bottom {
+    display: flex;
+    flex-direction: column
+}
+
+.category-section-title-bottom .category-grid {
+    order: 1
+}
+
+.category-section-title-bottom .section-heading {
+    order: 2;
+    margin-top: 18px;
+    margin-bottom: 0
+}
+
+.category-grid-tiles--title-top .category-card-tile {
+    flex-direction: column
+}
+
+.category-grid-tiles--title-top .category-card-copy {
+    order: -1
 }

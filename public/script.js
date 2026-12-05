@@ -98,10 +98,19 @@ if(categorySlider&&categoryScrollButton){
   categoryScrollButton.hidden=!hasOverflow;
   categoryScrollButton.textContent=atEnd?'‹':'›';
   categoryScrollButton.setAttribute('aria-label',`Scroll categories ${atEnd?'left':'right'}`);
+  const gridRect=categorySlider.getBoundingClientRect();
+  const shellRect=categorySlider.closest('.category-scroll-shell')?.getBoundingClientRect();
+  if(shellRect){
+   categoryScrollButton.style.top='';
+   categoryScrollButton.style.right='';
+  }
  };
  categoryScrollButton.addEventListener('click',()=>{
   const atEnd=categorySlider.scrollLeft+categorySlider.clientWidth>=categorySlider.scrollWidth-2;
-  categorySlider.scrollBy({left:atEnd?-categorySlider.clientWidth*.8:categorySlider.clientWidth*.8,behavior:'smooth'});
+  const card=categorySlider.querySelector('.category-card-tile');
+  const gap=parseFloat(getComputedStyle(categorySlider).gap)||0;
+  const cardStep=card?(card.getBoundingClientRect().width+gap):categorySlider.clientWidth*.8;
+  categorySlider.scrollBy({left:atEnd?-cardStep:cardStep,behavior:'smooth'});
  });
  categorySlider.addEventListener('scroll',updateCategoryScrollButton,{passive:true});
  window.addEventListener('resize',updateCategoryScrollButton);

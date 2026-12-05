@@ -20,6 +20,9 @@ const DEFAULT_STORE_SETTINGS = {
   favicon: "/images/verdant-mark.svg",
   heroImages: ["/images/hero-garden.svg"],
   heroSlideInterval: 5,
+  heroTitle: "Good things grow here.",
+  heroHeight: 500,
+  heroDescription: "Thoughtfully picked plants and everything you need to help them thrive. A happier home is just one leaf away.",
   showHeroSection: true,
   showPromiseStrip: true,
   showCategoriesSection: true,
@@ -31,6 +34,7 @@ const DEFAULT_STORE_SETTINGS = {
   categoryTileHeight: 132,
   categoryTileGap: 12,
   categoryTitlePosition: "bottom",
+  categorySectionTitlePosition: "top",
   showHomeLoadingScreen: true,
   supportEmail: "hello@verdant.example",
   supportPhone: ""
@@ -202,6 +206,9 @@ app.put("/api/admin/store-settings", (req, res) => {
   const favicon = String(req.body.favicon ?? current.favicon).trim();
   const heroImages = req.body.heroImages === undefined ? current.heroImages : req.body.heroImages;
   const heroSlideInterval = Number(req.body.heroSlideInterval ?? current.heroSlideInterval);
+  const heroTitle = String(req.body.heroTitle ?? current.heroTitle ?? "Good things grow here.").trim();
+  const heroHeight = Number(req.body.heroHeight ?? current.heroHeight ?? 500);
+  const heroDescription = String(req.body.heroDescription ?? current.heroDescription ?? "").trim();
   const showHeroSection = req.body.showHeroSection ?? current.showHeroSection;
   const showPromiseStrip = req.body.showPromiseStrip ?? current.showPromiseStrip;
   const showCategoriesSection = req.body.showCategoriesSection ?? current.showCategoriesSection;
@@ -213,6 +220,7 @@ app.put("/api/admin/store-settings", (req, res) => {
   const categoryTileHeight = Number(req.body.categoryTileHeight ?? current.categoryTileHeight ?? 132);
   const categoryTileGap = Number(req.body.categoryTileGap ?? current.categoryTileGap ?? 12);
   const categoryTitlePosition = req.body.categoryTitlePosition ?? current.categoryTitlePosition;
+  const categorySectionTitlePosition = req.body.categorySectionTitlePosition ?? current.categorySectionTitlePosition ?? "top";
   const showHomeLoadingScreen = req.body.showHomeLoadingScreen ?? current.showHomeLoadingScreen;
   const supportEmail = String(req.body.supportEmail ?? current.supportEmail).trim().toLowerCase();
   const supportPhone = String(req.body.supportPhone ?? current.supportPhone).trim();
@@ -237,8 +245,11 @@ app.put("/api/admin/store-settings", (req, res) => {
   if (!['original', 'tiles'].includes(categoriesDesign)) {
     return res.status(400).json({ error: "Choose a valid category design." });
   }
-  if (!['side', 'bottom'].includes(categoryTitlePosition)) {
+  if (!['top', 'side', 'bottom'].includes(categoryTitlePosition)) {
     return res.status(400).json({ error: "Choose a valid category title position." });
+  }
+  if (!['top', 'bottom'].includes(categorySectionTitlePosition)) {
+    return res.status(400).json({ error: "Choose a valid category section title position." });
   }
   const validCategories = ["Plants", "Pots", "Soil", "Care", "Seeds", "Garden Tools"];
   if (!Array.isArray(disabledCategories) || disabledCategories.some(category => !validCategories.includes(category))) {
@@ -253,7 +264,16 @@ app.put("/api/admin/store-settings", (req, res) => {
   if (supportPhone && !/^[+0-9(). -]{7,24}$/.test(supportPhone)) {
     return res.status(400).json({ error: "Enter a valid support phone number." });
   }
-  const settings = { name, logo, favicon, heroImages, heroSlideInterval, showHeroSection, showPromiseStrip, showCategoriesSection, categoriesDesign, disabledCategories: [...new Set(disabledCategories)], showCategoryTileBackground, showCategoryTileBorder, categoryTileWidth, categoryTileHeight, categoryTileGap, categoryTitlePosition, showHomeLoadingScreen, supportEmail, supportPhone };
+  if (heroTitle.length < 2 || heroTitle.length > 120) {
+    return res.status(400).json({ error: "Hero title must be between 2 and 120 characters." });
+  }
+  if (!Number.isInteger(heroHeight) || heroHeight < 300 || heroHeight > 900) {
+    return res.status(400).json({ error: "Hero height must be between 300 and 900 pixels." });
+  }
+  if (heroDescription.length > 300) {
+    return res.status(400).json({ error: "Hero description must be 300 characters or fewer." });
+  }
+  const settings = { name, logo, favicon, heroImages, heroSlideInterval, heroTitle, heroHeight, heroDescription, showHeroSection, showPromiseStrip, showCategoriesSection, categoriesDesign, disabledCategories: [...new Set(disabledCategories)], showCategoryTileBackground, showCategoryTileBorder, categoryTileWidth, categoryTileHeight, categoryTileGap, categoryTitlePosition, categorySectionTitlePosition, showHomeLoadingScreen, supportEmail, supportPhone };
   writeStoreSettings(settings);
   res.json(settings);
 });
