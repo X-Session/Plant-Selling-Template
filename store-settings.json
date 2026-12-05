@@ -8,6 +8,17 @@
   "showPromiseStrip": false,
   "showCategoriesSection": true,
   "categoriesDesign": "tiles",
+  "disabledCategories": [
+    "Soil",
+    "Seeds",
+    "Garden Tools"
+  ],
+  "showCategoryTileBackground": false,
+  "showCategoryTileBorder": false,
+  "categoryTileWidth": 113,
+  "categoryTileHeight": 93,
+  "categoryTileGap": 0,
+  "categoryTitlePosition": "bottom",
   "showHomeLoadingScreen": true,
   "supportEmail": "hello@verdant.example",
   "supportPhone": ""

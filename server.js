@@ -24,6 +24,13 @@ const DEFAULT_STORE_SETTINGS = {
   showPromiseStrip: true,
   showCategoriesSection: true,
   categoriesDesign: "original",
+  disabledCategories: [],
+  showCategoryTileBackground: true,
+  showCategoryTileBorder: true,
+  categoryTileWidth: 180,
+  categoryTileHeight: 132,
+  categoryTileGap: 12,
+  categoryTitlePosition: "bottom",
   showHomeLoadingScreen: true,
   supportEmail: "hello@verdant.example",
   supportPhone: ""
@@ -199,6 +206,13 @@ app.put("/api/admin/store-settings", (req, res) => {
   const showPromiseStrip = req.body.showPromiseStrip ?? current.showPromiseStrip;
   const showCategoriesSection = req.body.showCategoriesSection ?? current.showCategoriesSection;
   const categoriesDesign = req.body.categoriesDesign ?? current.categoriesDesign;
+  const disabledCategories = req.body.disabledCategories ?? current.disabledCategories ?? [];
+  const showCategoryTileBackground = req.body.showCategoryTileBackground ?? current.showCategoryTileBackground;
+  const showCategoryTileBorder = req.body.showCategoryTileBorder ?? current.showCategoryTileBorder;
+  const categoryTileWidth = Number(req.body.categoryTileWidth ?? current.categoryTileWidth ?? 180);
+  const categoryTileHeight = Number(req.body.categoryTileHeight ?? current.categoryTileHeight ?? 132);
+  const categoryTileGap = Number(req.body.categoryTileGap ?? current.categoryTileGap ?? 12);
+  const categoryTitlePosition = req.body.categoryTitlePosition ?? current.categoryTitlePosition;
   const showHomeLoadingScreen = req.body.showHomeLoadingScreen ?? current.showHomeLoadingScreen;
   const supportEmail = String(req.body.supportEmail ?? current.supportEmail).trim().toLowerCase();
   const supportPhone = String(req.body.supportPhone ?? current.supportPhone).trim();
@@ -217,11 +231,18 @@ app.put("/api/admin/store-settings", (req, res) => {
   if (!Number.isInteger(heroSlideInterval) || heroSlideInterval < 2 || heroSlideInterval > 120) {
     return res.status(400).json({ error: "Hero image interval must be between 2 and 120 seconds." });
   }
-  if (typeof showHeroSection !== "boolean" || typeof showPromiseStrip !== "boolean" || typeof showCategoriesSection !== "boolean" || typeof showHomeLoadingScreen !== "boolean") {
+  if (typeof showHeroSection !== "boolean" || typeof showPromiseStrip !== "boolean" || typeof showCategoriesSection !== "boolean" || typeof showHomeLoadingScreen !== "boolean" || typeof showCategoryTileBackground !== "boolean" || typeof showCategoryTileBorder !== "boolean") {
     return res.status(400).json({ error: "Homepage section visibility settings must be boolean values." });
   }
   if (!['original', 'tiles'].includes(categoriesDesign)) {
     return res.status(400).json({ error: "Choose a valid category design." });
+  }
+  if (!['side', 'bottom'].includes(categoryTitlePosition)) {
+    return res.status(400).json({ error: "Choose a valid category title position." });
+  }
+  const validCategories = ["Plants", "Pots", "Soil", "Care", "Seeds", "Garden Tools"];
+  if (!Array.isArray(disabledCategories) || disabledCategories.some(category => !validCategories.includes(category))) {
+    return res.status(400).json({ error: "Choose valid categories to hide." });
   }
   if (Buffer.byteLength(JSON.stringify({ logo, favicon, heroImages }), "utf8") > 4_800_000) {
     return res.status(413).json({ error: "The combined store images are too large. Use smaller images or HTTPS URLs." });
@@ -232,7 +253,7 @@ app.put("/api/admin/store-settings", (req, res) => {
   if (supportPhone && !/^[+0-9(). -]{7,24}$/.test(supportPhone)) {
     return res.status(400).json({ error: "Enter a valid support phone number." });
   }
-  const settings = { name, logo, favicon, heroImages, heroSlideInterval, showHeroSection, showPromiseStrip, showCategoriesSection, categoriesDesign, showHomeLoadingScreen, supportEmail, supportPhone };
+  const settings = { name, logo, favicon, heroImages, heroSlideInterval, showHeroSection, showPromiseStrip, showCategoriesSection, categoriesDesign, disabledCategories: [...new Set(disabledCategories)], showCategoryTileBackground, showCategoryTileBorder, categoryTileWidth, categoryTileHeight, categoryTileGap, categoryTitlePosition, showHomeLoadingScreen, supportEmail, supportPhone };
   writeStoreSettings(settings);
   res.json(settings);
 });

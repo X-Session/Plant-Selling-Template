@@ -1,4 +1,4 @@
-const defaultStoreSettings={name:'Verdant',logo:'/images/verdant-mark.svg',favicon:'/images/verdant-mark.svg',heroImages:['/images/hero-garden.svg'],heroSlideInterval:5,showHeroSection:true,showPromiseStrip:true,showCategoriesSection:true,categoriesDesign:'original',showHomeLoadingScreen:true,supportEmail:'hello@verdant.example',supportPhone:''};
+const defaultStoreSettings={name:'Verdant',logo:'/images/verdant-mark.svg',favicon:'/images/verdant-mark.svg',heroImages:['/images/hero-garden.svg'],heroSlideInterval:5,showHeroSection:true,showPromiseStrip:true,showCategoriesSection:true,categoriesDesign:'original',disabledCategories:[],showCategoryTileBackground:true,showCategoryTileBorder:true,categoryTileWidth:180,categoryTileHeight:132,categoryTileGap:12,categoryTitlePosition:'bottom',showHomeLoadingScreen:true,supportEmail:'hello@verdant.example',supportPhone:''};
 let heroSlideTimer=null;
 
 function renderHeroSlideshow(images){
@@ -60,6 +60,47 @@ function applyStoreSettings(settings){
     section.hidden=!isVisible;
     section.style.display=isVisible?'':'none';
   });
+  document.querySelectorAll('.category-grid-tiles').forEach(grid=>{
+    grid.classList.toggle('category-grid-tiles--plain',settings.showCategoryTileBackground===false);
+    grid.classList.toggle('category-grid-tiles--no-border',settings.showCategoryTileBorder===false);
+    grid.classList.toggle('category-grid-tiles--side-titles',settings.categoryTitlePosition==='side');
+    const savedWidth=Math.max(100,Math.min(300,Number(settings.categoryTileWidth)||180));
+    const savedHeight=Math.max(70,Math.min(220,Number(settings.categoryTileHeight)||132));
+    const gap=Math.max(0,Math.min(40,Number(settings.categoryTileGap)||12));
+    const isMobile=window.innerWidth<=650;
+    const isTablet=window.innerWidth>650&&window.innerWidth<=900;
+    const width=isMobile?savedWidth:(isTablet?Math.max(savedWidth,150):Math.max(savedWidth,180));
+    const height=isMobile?savedHeight:(isTablet?Math.max(savedHeight,112):Math.max(savedHeight,132));
+    grid.style.setProperty('--category-tile-width',`${width}px`);
+    grid.style.setProperty('--category-tile-height',`${height}px`);
+    grid.style.setProperty('--category-tile-gap',`${gap}px`);
+    grid.style.gridAutoColumns=`${width}px`;
+    grid.style.gap=`${gap}px`;
+    grid.querySelectorAll('.category-card-tile').forEach(card=>{
+      card.style.width=`${width}px`;
+      card.style.height=`${height}px`;
+      card.style.minHeight=`${height}px`;
+      card.querySelectorAll('.category-art').forEach(art=>{
+        const artSize=Math.max(28,Math.min(isMobile?38:58,Math.round(Math.min(width*0.38,height*0.42))));
+        art.style.width=`${artSize}px`;
+        art.style.height=`${artSize}px`;
+        art.style.fontSize=`${Math.max(16,Math.round(artSize*0.48))}px`;
+      });
+    });
+  });
+  const disabledCategories=new Set(Array.isArray(settings.disabledCategories)?settings.disabledCategories:[]);
+  document.querySelectorAll('.categories-section [data-category]').forEach(item=>{
+    if(item.dataset.category==='All')return;
+    const isVisible=!disabledCategories.has(item.dataset.category);
+    item.hidden=!isVisible;
+    item.style.display=isVisible?'':'none';
+  });
+  document.querySelectorAll('.filter-chip[data-filter]').forEach(item=>{
+    if(item.dataset.filter==='All')return;
+    const isVisible=!disabledCategories.has(item.dataset.filter);
+    item.hidden=!isVisible;
+    item.style.display=isVisible?'':'none';
+  });
   document.querySelectorAll('[data-store-name]').forEach(element=>{element.textContent=settings.name;});
   document.querySelectorAll('img[data-store-logo]').forEach(image=>{
     image.src=settings.logo||defaultStoreSettings.logo;
@@ -111,4 +152,7 @@ window.addEventListener('storage',event=>{
     window.verdantStoreSettings=settings;
     applyStoreSettings(settings);
   }catch(_error){}
+});
+window.addEventListener('resize',()=>{
+  if(window.verdantStoreSettings)applyStoreSettings(window.verdantStoreSettings);
 });

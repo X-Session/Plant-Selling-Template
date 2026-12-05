@@ -6,6 +6,14 @@ let selectedStoreLogo='';
 let selectedFavicon='';
 let heroImages=[];
 const modal=document.getElementById('productModal');
+const productCategorySelect=document.getElementById('productCategory');
+['Seeds','Garden Tools'].forEach(category=>{
+	if(Array.from(productCategorySelect.options).some(option=>option.value===category))return;
+	const option=document.createElement('option');
+	option.value=category;
+	option.textContent=category;
+	productCategorySelect.append(option);
+});
 const heroSettingsDescription=document.querySelector('.hero-settings-field>p');
 if(heroSettingsDescription)heroSettingsDescription.textContent='Hero images slide automatically at the interval below.';
 
@@ -58,7 +66,7 @@ faviconInput.onchange=async()=>{const file=faviconInput.files[0];if(!file)return
 faviconUrl.oninput=()=>{selectedFavicon='';if(faviconUrl.value)document.getElementById('settingFaviconPreview').src=faviconUrl.value};
 heroImageFiles.onchange=async()=>{const files=Array.from(heroImageFiles.files||[]);const available=5-heroImages.length;if(files.length>available)toast('You can add up to five hero images.');const accepted=files.slice(0,available).filter(file=>file.type.startsWith('image/')&&file.size<=700*1024);if(accepted.length<Math.min(files.length,available))toast('Each uploaded hero image must be an image smaller than 700 KB.');try{heroImages.push(...await Promise.all(accepted.map(readImageAsDataUrl)));renderHeroImageList()}catch(_error){toast('Could not read one of the hero images.')}heroImageFiles.value=''};
 document.getElementById('addHeroImageUrl').onclick=()=>{const field=document.getElementById('heroImageUrl');const url=field.value.trim();if(!url)return;if(heroImages.length>=5){toast('You can add up to five hero images.');return}try{if(new URL(url).protocol!=='https:')throw new Error();}catch(_error){toast('Hero image URLs must use HTTPS.');return}heroImages.push(url);field.value='';renderHeroImageList()};
-document.getElementById('storeSettingsForm').onsubmit=async event=>{event.preventDefault();const button=document.getElementById('saveStoreSettings');const status=document.getElementById('storeSettingsStatus');const payload={name:document.getElementById('settingStoreName').value.trim(),logo:selectedStoreLogo||storeLogoUrl.value.trim()||storeSettings.logo,favicon:selectedFavicon||faviconUrl.value.trim()||storeSettings.favicon,heroImages,heroSlideInterval:Number(document.getElementById('settingHeroSlideInterval').value),showHeroSection:document.getElementById('settingShowHeroSection').checked,showPromiseStrip:document.getElementById('settingShowPromiseStrip').checked,showCategoriesSection:document.getElementById('settingShowCategoriesSection').checked,categoriesDesign:document.getElementById('settingCategoriesDesign').value,showHomeLoadingScreen:document.getElementById('settingShowHomeLoadingScreen').checked,supportEmail:document.getElementById('settingSupportEmail').value.trim(),supportPhone:document.getElementById('settingSupportPhone').value.trim()};const imageBytes=[payload.logo,payload.favicon,...payload.heroImages].filter(image=>image.startsWith('data:image/')).reduce((size,image)=>size+image.length,0);if(imageBytes>4_700_000){status.textContent='Combined uploaded images are too large. Use smaller images or HTTPS URLs.';return}button.disabled=true;status.textContent='Saving…';try{storeSettings=await api('/api/admin/store-settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});try{localStorage.setItem('verdantStoreSettingsUpdated',JSON.stringify(storeSettings))}catch(_error){}renderStoreSettings();status.textContent='Settings saved';toast('Store settings saved')}catch(error){status.textContent=error.message;toast(error.message)}finally{button.disabled=false}};
+document.getElementById('storeSettingsForm').onsubmit=async event=>{event.preventDefault();const button=document.getElementById('saveStoreSettings');const status=document.getElementById('storeSettingsStatus');const payload={name:document.getElementById('settingStoreName').value.trim(),logo:selectedStoreLogo||storeLogoUrl.value.trim()||storeSettings.logo,favicon:selectedFavicon||faviconUrl.value.trim()||storeSettings.favicon,heroImages,heroSlideInterval:Number(document.getElementById('settingHeroSlideInterval').value),showHeroSection:document.getElementById('settingShowHeroSection').checked,showPromiseStrip:document.getElementById('settingShowPromiseStrip').checked,showCategoriesSection:document.getElementById('settingShowCategoriesSection').checked,categoriesDesign:document.getElementById('settingCategoriesDesign').value,disabledCategories:Array.from(document.querySelectorAll('[data-category-toggle]:not(:checked)'),input=>input.dataset.categoryToggle),showCategoryTileBackground:document.getElementById('settingShowCategoryTileBackground').checked,showCategoryTileBorder:document.getElementById('settingShowCategoryTileBorder').checked,categoryTileWidth:Number(document.getElementById('settingCategoryTileWidth').value),categoryTileHeight:Number(document.getElementById('settingCategoryTileHeight').value),categoryTileGap:Number(document.getElementById('settingCategoryTileGap').value),categoryTitlePosition:document.getElementById('settingCategoryTitlePosition').value,showHomeLoadingScreen:document.getElementById('settingShowHomeLoadingScreen').checked,supportEmail:document.getElementById('settingSupportEmail').value.trim(),supportPhone:document.getElementById('settingSupportPhone').value.trim()};const imageBytes=[payload.logo,payload.favicon,...payload.heroImages].filter(image=>image.startsWith('data:image/')).reduce((size,image)=>size+image.length,0);if(imageBytes>4_700_000){status.textContent='Combined uploaded images are too large. Use smaller images or HTTPS URLs.';return}button.disabled=true;status.textContent='Saving…';try{storeSettings=await api('/api/admin/store-settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});try{localStorage.setItem('verdantStoreSettingsUpdated',JSON.stringify(storeSettings))}catch(_error){}renderStoreSettings();status.textContent='Settings saved.';setTimeout(()=>status.textContent='',2500)}catch(error){status.textContent=error.message}finally{button.disabled=false}};
 
 document.querySelectorAll('.nav-item').forEach(button=>button.onclick=()=>{document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));button.classList.add('active');document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById(button.dataset.view).classList.add('active');document.getElementById('pageTitle').textContent=button.textContent.replace(/^[^ ]+ /,'')});document.querySelectorAll('[data-go]').forEach(button=>button.onclick=()=>document.querySelector(`[data-view="${button.dataset.go}"]`).click());
 
@@ -73,7 +81,7 @@ function renderHomepageSectionVisibility(){
 		fieldset=document.createElement('fieldset');
 		fieldset.id='homepageSectionVisibility';
 		fieldset.className='homepage-section-visibility';
-		fieldset.innerHTML='<legend>Homepage sections</legend><label><input id="settingShowHeroSection" type="checkbox"> Show hero section</label><label><input id="settingShowPromiseStrip" type="checkbox"> Show promise strip</label><label><input id="settingShowCategoriesSection" type="checkbox"> Show categories section</label><label><input id="settingShowHomeLoadingScreen" type="checkbox"> Show home loading screen</label><label>Category design<select id="settingCategoriesDesign"><option value="original">Current design</option><option value="tiles">New tile design</option></select></label>';
+		fieldset.innerHTML='<legend>Homepage sections</legend><label><input id="settingShowHeroSection" type="checkbox"> Show hero section</label><label><input id="settingShowPromiseStrip" type="checkbox"> Show promise strip</label><label><input id="settingShowCategoriesSection" type="checkbox"> Show categories section</label><label><input id="settingShowHomeLoadingScreen" type="checkbox"> Show home loading screen</label><label>Category design<select id="settingCategoriesDesign"><option value="original">Current design</option><option value="tiles">New tile design</option></select></label><label><input id="settingShowCategoryTileBackground" type="checkbox"> Show tile background</label><label><input id="settingShowCategoryTileBorder" type="checkbox"> Show tile border</label><label>Title position<select id="settingCategoryTitlePosition"><option value="bottom">Bottom</option><option value="side">Side</option></select></label><label>Card width (px)<input id="settingCategoryTileWidth" type="number" min="100" max="300" step="1"></label><label>Card height (px)<input id="settingCategoryTileHeight" type="number" min="70" max="220" step="1"></label><label>Card gap (px)<input id="settingCategoryTileGap" type="number" min="0" max="40" step="1"></label>';
 		heroField.parentNode.insertBefore(fieldset,heroField);
 	}
 	document.getElementById('settingShowHeroSection').checked=storeSettings.showHeroSection!==false;
@@ -81,6 +89,22 @@ function renderHomepageSectionVisibility(){
 	document.getElementById('settingShowCategoriesSection').checked=storeSettings.showCategoriesSection!==false;
 	document.getElementById('settingShowHomeLoadingScreen').checked=storeSettings.showHomeLoadingScreen!==false;
 	document.getElementById('settingCategoriesDesign').value=storeSettings.categoriesDesign==='tiles'?'tiles':'original';
+	document.getElementById('settingShowCategoryTileBackground').checked=storeSettings.showCategoryTileBackground!==false;
+	document.getElementById('settingShowCategoryTileBorder').checked=storeSettings.showCategoryTileBorder!==false;
+	document.getElementById('settingCategoryTitlePosition').value=storeSettings.categoryTitlePosition==='side'?'side':'bottom';
+	document.getElementById('settingCategoryTileWidth').value=storeSettings.categoryTileWidth||180;
+	document.getElementById('settingCategoryTileHeight').value=storeSettings.categoryTileHeight||132;
+	document.getElementById('settingCategoryTileGap').value=storeSettings.categoryTileGap??12;
+	let categoryItemsFieldset=document.getElementById('categoryItemVisibility');
+	if(!categoryItemsFieldset){
+		categoryItemsFieldset=document.createElement('fieldset');
+		categoryItemsFieldset.id='categoryItemVisibility';
+		categoryItemsFieldset.className='homepage-section-visibility';
+		categoryItemsFieldset.innerHTML='<legend>Category items</legend>'+['Plants','Pots','Soil','Care','Seeds','Garden Tools'].map(category=>`<label><input type="checkbox" data-category-toggle="${category}"> Show ${category}</label>`).join('');
+		document.getElementById('homepageSectionVisibility').after(categoryItemsFieldset);
+	}
+	const disabledCategories=new Set(Array.isArray(storeSettings.disabledCategories)?storeSettings.disabledCategories:[]);
+	categoryItemsFieldset.querySelectorAll('[data-category-toggle]').forEach(input=>{input.checked=!disabledCategories.has(input.dataset.categoryToggle)});
 }
 const renderStoreSettingsWithVisibility=renderStoreSettings;
 renderStoreSettings=function(){renderStoreSettingsWithVisibility();renderHomepageSectionVisibility();};
