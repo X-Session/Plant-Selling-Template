@@ -652,6 +652,14 @@ app.post("/api/admin/orders", (req, res) => {
   });
 });
 
+app.get("/sitemap.xml", (req, res) => {
+  const host = req.get("x-forwarded-host") || req.get("host") || "localhost:3000";
+  const protocol = req.get("x-forwarded-proto") || (host.startsWith("localhost") ? "http" : "https");
+  const base = `${protocol}://${host}`;
+  const paths = ["", "/about.html", "/contact.html", "/faq.html", "/plant-care.html", "/shipping-returns.html", "/refund-cancellation.html", "/privacy.html", "/terms.html"];
+  res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map(path => `<url><loc>${base}${path}</loc></url>`).join("")}</urlset>`);
+});
+
 app.get("*", (_req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
