@@ -170,6 +170,20 @@
     .category-card-tile small {
         font-size: 8px
     }
+
+    #categories .categories-section {
+        margin-bottom: 0 !important
+    }
+
+    #shop {
+        margin-top: 0 !important;
+        padding-top: 16px !important
+    }
+
+    #why-us.promise-strip {
+        margin-top: 8px;
+        margin-bottom: 20px
+    }
 }
 
 @media(min-width:651px) {
@@ -239,4 +253,32 @@
     overflow: hidden;
     overflow-wrap: anywhere;
     line-height: 1.2
+}
+
+#categories .categories-section {
+    margin-bottom: 0 !important
+}
+
+#shop {
+    margin-top: 0 !important;
+    padding-top: 16px !important
+}
+
+#why-us.promise-strip {
+    margin-top: 12px;
+    margin-bottom: 28px
+}
+
+@media(max-width:900px) {
+    #why-us.promise-strip {
+        margin-top: 10px;
+        margin-bottom: 24px
+    }
+}
+
+@media(max-width:650px) {
+    #why-us.promise-strip {
+        margin-top: 8px;
+        margin-bottom: 20px
+    }
 }
